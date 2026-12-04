@@ -1,10 +1,11 @@
 // Permite abrir la app sin internet: guarda una copia y la usa cuando no hay conexión
-var CAJA = "notas-v1";
+var CAJA = "notas-v2";
 self.addEventListener("install", function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CAJA).then(function (c) {
     var librerias = ["app", "auth", "firestore"].map(function (x) { return c.add("https://www.gstatic.com/firebasejs/13.4.0/firebase-" + x + "-compat.js").catch(function () {}); });
-    return Promise.all([c.add("./")].concat(librerias));
+    var propios = ["manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"].map(function (x) { return c.add(x).catch(function () {}); });
+    return Promise.all([c.add("./")].concat(librerias, propios));
   }));
 });
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
