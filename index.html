@@ -563,8 +563,7 @@
     .dh button { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 1px solid var(--borde); border-radius: 50%; background: var(--superficie); color: var(--texto); box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .dh button:active { transform: scale(.9); }
     .dh svg { width: 18px; height: 18px; }
-    /* Fuera de la nota: solo cuando hay algo que deshacer o rehacer */
-    .dh.hay { opacity: 1; visibility: visible; }
+    /* Solo se ven con la nota abierta en modo edición; con la nota cerrada quedan ocultas */
     .dh.sin-atras button:first-child, .dh.sin-adelante button:last-child { opacity: .4; }
     body.con-mini .dh { bottom: calc(102px + env(safe-area-inset-bottom, 0px)); }
     body.barra-arriba .dh { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
