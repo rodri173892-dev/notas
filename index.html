@@ -38,14 +38,25 @@
   /* La barra va abajo: se deja espacio para que no tape nada */
   body { padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
   /* Configuración (Esc): pantalla difuminada con un panel de opciones */
-  .cfg-fondo { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+  .cfg-fondo { position: fixed; inset: 0; z-index: 30; --cfg-g: clamp(18px, 6.5vh, 44px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--cfg-g); padding: var(--cfg-g) 16px calc(var(--cfg-g) + env(safe-area-inset-bottom, 0px)); background: rgba(0,0,0,.18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
   .cfg-fondo.visible { opacity: 1; visibility: visible; transition: opacity .25s, visibility 0s; }
-  .cfg-panel { position: relative; width: min(460px, 100%); max-height: min(640px, 100%); overflow: auto; padding: 22px 22px 14px; background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.3); transform: scale(.94); transition: transform .3s var(--curva); scrollbar-width: none; }
+  .cfg-panel { position: relative; flex: 0 1 auto; min-height: 0; width: min(460px, 100%); max-height: min(640px, 100%); overflow: auto; padding: 22px 22px 14px; background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.3); transform: scale(.94); transition: transform .3s var(--curva); scrollbar-width: none; }
   .cfg-panel::-webkit-scrollbar { display: none; }
   /* Píldora blanca para cerrar la app, centrada abajo y fuera de la ventana */
-  .cfg-salir { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: 16px 44px; border: 0; border-radius: 999px; background: #fff; color: #111; font-size: 1.1rem; font-weight: 700; letter-spacing: .01em; white-space: nowrap; cursor: pointer; box-shadow: 0 8px 28px rgba(0,0,0,.35); transition: transform .12s, box-shadow .12s; }
+  .cfg-salir { flex: none; padding: 11px 30px; border: 0; border-radius: 999px; background: #fff; color: #111; font-size: .95rem; font-weight: 700; white-space: nowrap; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.35); transition: transform .12s, box-shadow .12s; }
   .cfg-salir:hover { box-shadow: 0 10px 32px rgba(0,0,0,.45); }
-  .cfg-salir:active { transform: translateX(-50%) scale(.96); }
+  .cfg-salir:active { transform: scale(.96); }
+  /* Confirmación de cerrar la app */
+  .cfg-conf { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; transition: opacity .18s, visibility 0s .18s; }
+  .cfg-conf.visible { opacity: 1; visibility: visible; transition: opacity .18s, visibility 0s; }
+  .cfg-conf-caja { width: min(300px, 100%); padding: 22px 20px 18px; text-align: center; background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.35); transform: scale(.94); transition: transform .25s var(--curva); }
+  .cfg-conf.visible .cfg-conf-caja { transform: none; }
+  .cfg-conf-tit { margin: 0 0 16px; font-size: 1.05rem; font-weight: 700; }
+  .cfg-conf-btns { display: flex; gap: 10px; }
+  .cfg-conf-btns button { flex: 1; padding: 10px 0; border-radius: 999px; font-size: .95rem; font-weight: 600; cursor: pointer; }
+  .cfg-conf-no { border: 1px solid var(--borde); background: none; color: var(--texto); }
+  .cfg-conf-si { border: 1px solid #222; background: #222; color: #fff; }
+  body.oscuro .cfg-conf-si { border-color: #fff; background: #fff; color: #111; }
   .cfg-fondo.visible .cfg-panel { transform: none; }
   .cfg-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .cfg-cab h2 { margin: 0; font-size: 1.3rem; }
@@ -900,6 +911,15 @@
     <div id="cfgLista"></div>
   </div>
   <button type="button" class="cfg-salir" id="cfgSalir">Cerrar Notas</button>
+  <div class="cfg-conf" id="cfgConf" role="alertdialog" aria-modal="true" aria-labelledby="cfgConfTit">
+    <div class="cfg-conf-caja">
+      <p class="cfg-conf-tit" id="cfgConfTit">¿Cerrar Notas?</p>
+      <div class="cfg-conf-btns">
+        <button type="button" class="cfg-conf-no" id="cfgConfNo">No</button>
+        <button type="button" class="cfg-conf-si" id="cfgConfSi">Sí</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <section class="pag-etq" id="pagEtq" aria-label="Etiquetas">
@@ -5352,17 +5372,25 @@
     $("cfgCerrar").focus();
   }
   function cerrarCfg() {
+    if (typeof cerrarConf === "function") cerrarConf();
     cfgFondo.classList.remove("visible");
     document.body.classList.remove("bloqueado");
     if (cfgAntes && cfgAntes.focus) { try { cfgAntes.focus(); } catch (e) {} }
   }
   $("cfgCerrar").addEventListener("click", cerrarCfg);
   // Cierra la app. Si el navegador no deja cerrar la ventana por script, deja la pantalla en blanco (todo ya está guardado)
-  $("cfgSalir").addEventListener("click", function () {
+  var cfgConf = $("cfgConf");
+  function confAbierta() { return cfgConf.classList.contains("visible"); }
+  function cerrarConf() { cfgConf.classList.remove("visible"); }
+  $("cfgSalir").addEventListener("click", function () { cfgConf.classList.add("visible"); $("cfgConfNo").focus(); });
+  $("cfgConfNo").addEventListener("click", cerrarConf);
+  cfgConf.addEventListener("mousedown", function (e) { if (e.target === cfgConf) cerrarConf(); });
+  $("cfgConfSi").addEventListener("click", function () {
     try { guardar(); } catch (e) {}
     try { window.close(); } catch (e) {}
     setTimeout(function () { try { location.replace("about:blank"); } catch (e) {} }, 350);
   });
+
   cfgFondo.addEventListener("mousedown", function (e) { if (e.target === cfgFondo) cerrarCfg(); });
   // Gesto oculto: en un espacio vacío de la barra, sostener lo mismo que para arrastrar una nota. Mientras la barra esté agarrada se ve una previa semitransparente
   // (opacidad fija) en el lado opuesto; al cruzar una línea imaginaria (algo más cerca de ese lado que del centro), la barra salta de golpe ahí
@@ -5800,6 +5828,7 @@
   // En fase de captura: si hay algo más abierto (nota, menú, búsqueda…), Esc hace lo de siempre; si no, abre/cierra la configuración
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
+    if (confAbierta()) { e.stopPropagation(); e.preventDefault(); cerrarConf(); return; }
     if (cfgAbierta()) { e.stopPropagation(); e.preventDefault(); cerrarCfg(); return; }
     if (menuOp.classList.contains("visible")) { e.stopPropagation(); e.preventDefault(); cerrarMenuOp(); return; }
     var libre = !abierta && !menuVisible && !(arr && arr.moviendo) && !(arrP && arrP.moviendo)
@@ -5813,6 +5842,7 @@
      Cada vez que se pulsa, cierra lo que esté encima: menús, la nota abierta, el álbum, la lista de etiquetas...
      Estando en la pantalla de notas (inicio) ya no hace nada: no cierra la app. */
   function cerrarUnaCapa() {
+    if (confAbierta()) { cerrarConf(); return true; }
     if (cfgAbierta()) { cerrarCfg(); return true; }
     if (menuOp.classList.contains("visible")) { cerrarMenuOp(); return true; }
     if (arr && arr.moviendo) { soltarArrastre(true); return true; }
