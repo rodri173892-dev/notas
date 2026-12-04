@@ -151,6 +151,30 @@
   .ba-bucle { width: 20px; height: 20px; border-radius: 50%; color: var(--texto-suave) !important; opacity: .6; }
   .ba-bucle.on { opacity: 1; color: var(--texto, #222) !important; background: var(--borde) !important; }
   .ba-bucle svg { width: 14px; height: 14px; }
+  /* Barrita mini del reproductor global: título, controles chicos y una línea de avance pegada a la barra principal */
+  .mini { position: fixed; z-index: 5; left: 0; right: 0; bottom: var(--alto-barra, 54px); display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 34px; padding: 0 14px 2px 18px; color: var(--texto); background: linear-gradient(to top, var(--fondo) 35%, transparent); }
+  .mini[hidden] { display: none; }
+  .mini button { border: 0; padding: 0; background: none; color: inherit; cursor: pointer; }
+  .mini .mini-tit { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; opacity: .85; }
+  .mini-botones { flex: none; display: flex; align-items: center; }
+  .mini-botones button { display: grid; place-items: center; width: 24px; height: 28px; opacity: .8; }
+  .mini-botones button:hover { opacity: 1; }
+  .mini-botones svg { width: 13px; height: 13px; }
+  .mini-botones .mini-bucle { opacity: .4; }
+  .mini-botones .mini-bucle.on { opacity: 1; }
+  .mini-botones .mini-auto { opacity: .4; }
+  .mini-botones .mini-auto.on { opacity: 1; }
+  .mini-botones .mini-x { display: none; margin-right: 6px; opacity: .45; }
+  .mini.parada .mini-x { display: grid; }   /* la ✕ solo sale en pausa */
+  .mini-linea { position: absolute; left: 0; right: 0; bottom: -6px; height: 12px; cursor: pointer; touch-action: none; }
+  .mini-linea span { position: absolute; left: 0; right: 0; top: 5px; height: 1px; background: var(--borde); }
+  .mini-linea i { position: absolute; left: 0; top: 0; height: 1.5px; width: 0; background: var(--texto); }
+  .mini-linea i::after { content: ""; position: absolute; right: -3px; top: -2.5px; width: 6px; height: 6px; border-radius: 50%; background: var(--texto); }
+  @media (pointer: coarse) { .mini-botones button { width: 34px; height: 32px; } }
+  body.con-mini { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  body.barra-arriba .mini { bottom: auto; top: var(--alto-barra, 54px); padding-top: 2px; padding-bottom: 0; background: linear-gradient(to bottom, var(--fondo) 35%, transparent); }
+  body.barra-arriba .mini-linea { bottom: auto; top: -6px; }
+  body.barra-arriba.con-mini { padding-top: calc(88px + env(safe-area-inset-top, 0px)); padding-bottom: 0; }
   .beat-quitar { flex: none; width: 20px; height: 20px; font-size: .75rem; border: 0; border-radius: 50%; background: none; color: var(--texto-suave); cursor: pointer; opacity: .6; }
   .beat-quitar:hover { opacity: 1; background: var(--fondo); }
   .acciones { position: relative; display: flex; align-items: center; gap: 8px; padding: 12px 16px 13px; }
@@ -1125,6 +1149,7 @@
   @media (hover: hover) and (pointer: fine) {
     body .nube, body.barra-arriba .nube { left: 14px; margin-left: 0; top: auto; bottom: 14px; }
     body:not(.barra-arriba) .nube { bottom: 64px; }
+    body.con-mini:not(.barra-arriba) .nube { bottom: 98px; }
     body:not(.barra-arriba) .filtros { margin-top: 0; }
   }
   @keyframes n-trazo { to { stroke-dashoffset: 0; } }
@@ -1337,6 +1362,7 @@
 
   function guardar() {
     try { localStorage.setItem(CLAVE, JSON.stringify(notas)); } catch (e) {}
+    if (sonando) revisarSonando();
   }
   /* ---- Reacciones: un emoji por nota ---- */
   var RE_EMOJI;
@@ -2347,7 +2373,7 @@
     }
     return lista;
   }
-  var pistaElegida = {}, seguirSonando = false;   // qué audio se está viendo en cada nota
+  var pistaElegida = {}, seguirSonando = false, cambiandoPista = false;   // qué audio se está viendo en cada nota
   function tgDeNota(n) { return n ? enlacesTg((n.titulo || "") + "\n" + (n.cuerpo || ""))[0] : null; }
   function suena(n) { return !!n && (!!n.audio || !!tgDeNota(n)); }
   function tgApi(token, metodo, datos) {
@@ -2396,14 +2422,324 @@
     });
   }
 
-  var audioURL = "", beatClave = "", audioEl = null;
-  function soltarAudio() { if (audioEl) { audioEl.pause(); audioEl = null; } if (audioURL) { URL.revokeObjectURL(audioURL); audioURL = ""; } }
+  var beatClave = "", audioEl = null;
+  /* ---- Reproductor global: un audio que ya se puso a sonar sigue aunque se cierre la nota ----
+     Cada "pista" es { id (nota), tg (enlace de Telegram, o null si es el archivo subido), au }. Solo "sonando" sobrevive. */
+  var pistaNota = null, sonando = null, uiNota = null;
+  function claveDe(tg) { return tg ? tg.clave : "local"; }
+  function crearPista(id, tg) {
+    var n = buscar(id);
+    var p = { id: id, tg: tg, au: new Audio(), url: "", cargando: null, quiere: false, aviso: "", pos: 0, album: "", muerta: false };
+    p.au.preload = "metadata";
+    p.au.loop = !!(n && n.audioBucle);
+    ["play", "pause", "timeupdate", "loadedmetadata", "ended", "error"].forEach(function (ev) {
+      p.au.addEventListener(ev, function () {
+        if (p.muerta) return;
+        if (ev === "timeupdate" && p.au.currentTime) p.pos = p.au.currentTime;
+        if (ev === "play") { p.aviso = ""; tomar(p); }
+        if (ev === "error" && p.tg) { p.aviso = "No sonó. Toca play otra vez"; p.quiere = false; }
+        avisarPista(p);
+        vigilarAvance(p, ev);
+      });
+    });
+    return p;
+  }
+  function destruirPista(p) {
+    p.muerta = true; p.quiere = false;
+    p.au.pause();
+    if (p.url) { URL.revokeObjectURL(p.url); p.url = ""; }
+  }
+  function tomar(p) {
+    if (sonando === p) return;
+    cortarFundido();
+    if (proxima && proxima.p === p) proxima = null; else soltarProxima();
+    var vieja = sonando;
+    sonando = p;
+    p.album = enAlbum;
+    if (vieja) {
+      destruirPista(vieja);
+      if (vieja === pistaNota) setTimeout(function () { if (abierta) dibujarBeat(true); }, 0);
+    }
+    pintarMini();
+  }
+  function avisarPista(p) {
+    if (p === pistaNota && uiNota) uiNota();
+    if (p === sonando) pintarMini();
+  }
+  function cargarPista(p) {
+    if (p.cargando) return p.cargando;
+    if (p.tg) { p.aviso = "Cargando…"; avisarPista(p); }
+    var origen = p.tg ? tgDireccion(p.tg) : bdOp("readonly", function (st) { return st.get(p.id); }).then(function (v) {
+      if (!v) throw new Error("No se encontró el audio");
+      if (p.muerta) return "";
+      p.url = URL.createObjectURL(v);
+      return p.url;
+    });
+    p.cargando = origen.then(function (u) {
+      if (p.muerta) return false;
+      p.au.src = u; p.aviso = ""; avisarPista(p);
+      return true;
+    }, function (err) {
+      p.cargando = null; p.aviso = err.message; p.quiere = false; avisarPista(p);
+      return false;
+    });
+    return p.cargando;
+  }
+  function reproducir(p) {
+    p.quiere = true;
+    tomar(p);
+    var volver = 0;
+    if (p.au.error) { p.cargando = null; volver = p.pos; }   // el enlace de Telegram caducó: se pide otro
+    cargarPista(p).then(function (si) {
+      if (!si || p.muerta || !p.quiere) return;
+      if (volver) p.au.addEventListener("loadedmetadata", function () { p.au.currentTime = volver; }, { once: true });
+      p.au.play().catch(function () {});
+    });
+  }
+  function alternarPista(p) {
+    if (!p.au.paused && !p.au.error) { p.quiere = false; p.au.pause(); }
+    else reproducir(p);
+  }
+  function soltarAudio() {   // la nota deja de mostrar su audio; si no es el que suena, se descarta
+    if (pistaNota && pistaNota !== sonando) destruirPista(pistaNota);
+    pistaNota = null; audioEl = null; uiNota = null;
+  }
+  function pararTodo() {
+    cortarFundido();
+    soltarProxima();
+    var p = sonando;
+    sonando = null;
+    if (p) destruirPista(p);
+    pintarMini();
+  }
+  function audiosDe(n) { return (n.audio ? [null] : []).concat(enlacesTg((n.titulo || "") + "\n" + (n.cuerpo || ""))); }
+  // Si se borró la nota, se quitó su audio o su enlace, deja de sonar
+  function revisarSonando() {
+    if (!sonando) return;
+    if (proxima) { var m = buscar(proxima.p.id); if (!m || !audiosDe(m).some(function (t) { return claveDe(t) === claveDe(proxima.p.tg); })) soltarProxima(); }
+    var n = buscar(sonando.id);
+    if (!n || !audiosDe(n).some(function (t) { return claveDe(t) === claveDe(sonando.tg); })) pararTodo();
+  }
+  // Anterior / siguiente: recorre los audios del álbum donde le diste play o, si no fue en un álbum, los de todas las notas
+  function colaDe(actual) {
+    var propia = buscar(actual.id), cola = [], i = 0;
+    var enCola = function (n) {
+      if (actual.album) return etiquetasDe(n).indexOf(actual.album) >= 0;
+      return n.id === actual.id || !n.archivada || !!(propia && propia.archivada);
+    };
+    notas.filter(enCola).forEach(function (n) { audiosDe(n).forEach(function (t) { cola.push({ id: n.id, tg: t }); }); });
+    cola.forEach(function (x, k) { if (x.id === actual.id && claveDe(x.tg) === claveDe(actual.tg)) i = k; });
+    return { lista: cola, i: i };
+  }
+  function saltarPista(paso) {
+    if (!sonando) return;
+    cortarFundido();
+    var actual = sonando, c = colaDe(actual), cola = c.lista;
+    if (cola.length < 2) { actual.au.currentTime = 0; return; }
+    var x = cola[(c.i + paso + cola.length) % cola.length], p = crearPista(x.id, x.tg), album = actual.album;
+    reproducir(p);
+    p.album = album;
+  }
+
+  /* Avance automático: al terminar pasa a la siguiente NOTA con audio, mezclando el final con el inicio (como Spotify).
+     La preferencia es de este dispositivo. Donde el navegador no deja cambiar el volumen (iPhone), pasa sin mezcla. */
+  var CLAVE_AUTO = "notas-audio-auto-v1", autoSig = true, FUNDIDO = 6;
+  try { autoSig = localStorage.getItem(CLAVE_AUTO) !== "0"; } catch (e) {}
+  var proxima = null, fundido = null;
+  var hayVolumen = (function () { try { var a = new Audio(); a.volume = .5; return a.volume === .5; } catch (e) { return false; } })();
+  function siguienteNota(actual) {
+    var c = colaDe(actual);
+    for (var k = c.i + 1; k < c.lista.length; k++) if (c.lista[k].id !== actual.id) return c.lista[k];
+    return null;   // era la última: se detiene
+  }
+  function soltarProxima() { if (proxima) { destruirPista(proxima.p); proxima = null; } }
+  function prepararProxima(actual) {
+    var x = siguienteNota(actual);
+    if (proxima && proxima.de === actual && x && proxima.p.id === x.id && claveDe(proxima.p.tg) === claveDe(x.tg)) return proxima.p;
+    soltarProxima();
+    if (!x) return null;
+    proxima = { de: actual, p: crearPista(x.id, x.tg) };
+    proxima.p.album = actual.album;
+    cargarPista(proxima.p);
+    return proxima.p;
+  }
+  function cortarFundido() {
+    var f = fundido;
+    if (!f) return;
+    fundido = null;
+    clearInterval(f.reloj);
+    destruirPista(f.sale);
+    f.entra.au.volume = 1;
+  }
+  function pasoFundido() {
+    var f = fundido;
+    if (!f || f.entra.au.paused) return;
+    var x = Math.min(1, f.entra.au.currentTime / f.dura);
+    if (x >= 1) { cortarFundido(); return; }
+    f.entra.au.volume = Math.sin(x * Math.PI / 2);
+    f.sale.au.volume = Math.cos(x * Math.PI / 2);
+  }
+  // La nota abierta deja de mostrar la pista que se va, sin cortarla todavía
+  function desligarNota(p) {
+    if (p !== pistaNota) return;
+    pistaNota = null; audioEl = null; uiNota = null;
+    setTimeout(function () { if (abierta) dibujarBeat(true); }, 0);
+  }
+  function empezarFundido(sale, entra, dura) {
+    proxima = null;
+    entra.au.volume = 0;
+    entra.quiere = true;
+    sonando = entra;
+    fundido = { sale: sale, entra: entra, dura: dura, reloj: setInterval(pasoFundido, 60) };
+    desligarNota(sale);
+    entra.au.play().then(pintarMini, function () {   // el navegador no la dejó empezar: se queda la actual
+      if (!fundido || fundido.entra !== entra) return;
+      clearInterval(fundido.reloj);
+      fundido = null;
+      destruirPista(entra);
+      sale.au.volume = 1;
+      sonando = sale;
+      sale.sinMezcla = true;
+      pintarMini();
+    });
+    pintarMini();
+  }
+  function vigilarAvance(p, ev) {
+    if (p !== sonando) return;
+    if (ev === "pause" && !p.au.ended) cortarFundido();
+    if (fundido) { pasoFundido(); return; }
+    var au = p.au, d = au.duration;
+    if (!autoSig || au.loop) return;
+    if (ev === "ended") {
+      var sig = prepararProxima(p);
+      if (sig) { proxima = null; reproducir(sig); sig.album = p.album; }
+      return;
+    }
+    if (ev !== "timeupdate" || au.paused || !isFinite(d) || !d) return;
+    var dura = Math.min(FUNDIDO, d / 4), queda = d - au.currentTime;
+    if (queda > dura + 12) return;
+    var prox = prepararProxima(p);
+    if (prox && hayVolumen && !p.sinMezcla && queda <= dura && queda > .5 && prox.au.readyState >= 2) empezarFundido(p, prox, queda);
+  }
+
+  function nombrePista(p) {
+    var n = buscar(p.id);
+    if (!n) return "";
+    var nombre = p.tg ? (leerJSON(CLAVE_TG_AUDIOS)[p.tg.clave] || {}).nombre : n.audioNombre;
+    return (nombre || "").replace(/\.(mp3|m4a|wav|ogg|oga|opus|flac|aac|webm|mp4)$/i, "") || titulaPista(n);
+  }
+
+  /* Barrita mini, junto a la barra principal */
+  var mini = document.createElement("div");
+  mini.className = "mini";
+  mini.hidden = true;
+  mini.setAttribute("role", "region");
+  mini.setAttribute("aria-label", "Reproductor");
+  var svgMini = function (d) { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + d + '</svg>'; };
+  var svgLinea = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+  var M_PLAY = svgMini('<path d="M7 4.5v15l12-7.500z"/>'), M_PAUSA = svgMini('<path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/>');
+  mini.innerHTML = '<button type="button" class="mini-tit"></button><div class="mini-botones"></div><div class="mini-linea"><span><i></i></span></div>';
+  var miniTit = mini.querySelector(".mini-tit"), miniLinea = mini.querySelector(".mini-linea"), miniLlena = miniLinea.querySelector("i");
+  var botonMini = function (clase, texto, dibujo, fn) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = clase; b.title = texto; b.setAttribute("aria-label", texto);
+    b.innerHTML = dibujo;
+    b.addEventListener("click", fn);
+    mini.querySelector(".mini-botones").appendChild(b);
+    return b;
+  };
+  botonMini("mini-x", "Cerrar reproductor", svgLinea('<path d="M6 6l12 12M18 6 6 18"/>'), function () { pararTodo(); if (abierta) dibujarBeat(true); });
+  botonMini("mini-ant", "Audio anterior", svgMini('<path d="M5 5h3v14H5zM20 5v14L9 12z"/>'), function () { saltarPista(-1); });
+  var miniPlay = botonMini("mini-play", "Pausar", M_PAUSA, function () { if (sonando) alternarPista(sonando); });
+  botonMini("mini-sig", "Audio siguiente", svgMini('<path d="M16 5h3v14h-3zM4 5l11 7-11 7z"/>'), function () { saltarPista(1); });
+  var miniBucle = botonMini("mini-bucle", "Repetir en bucle", svgLinea('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'), function () {
+    var n = sonando && buscar(sonando.id);
+    if (!n) return;
+    sonando.au.loop = !sonando.au.loop;
+    n.audioBucle = sonando.au.loop;
+    guardar();
+    avisarPista(sonando);
+  });
+  var miniAuto = botonMini("mini-auto", "Pasar sola a la siguiente nota", svgLinea('<path d="M3 6h12M3 12h8M3 18h8"/><path d="M18 9v11m-3.500-3.500L18 20l3.500-3.500"/>'), function () {
+    autoSig = !autoSig;
+    try { localStorage.setItem(CLAVE_AUTO, autoSig ? "1" : "0"); } catch (e) {}
+    if (!autoSig) { cortarFundido(); soltarProxima(); }
+    pintarMini();
+  });
+  document.body.appendChild(mini);
+  // Tocar el título regresa a la nota que está sonando y la abre
+  miniTit.addEventListener("click", function () {
+    var n = sonando && buscar(sonando.id);
+    if (!n || abierta || ocupado) return;
+    var tags = etiquetasDe(n), album = sonando.album && tags.indexOf(sonando.album) >= 0 ? sonando.album : tags[0];
+    if (!album || formaDe(album) === "pildora") { irANota(n); return; }
+    var abre = function () { var fila = pistaDe(n.id); if (!abierta && enEtq && fila) { fila.scrollIntoView({ block: "nearest" }); abrir(n.id, fila); } };
+    if (enEtq && enAlbum === album) { abre(); return; }
+    transicion(function () { if (!enEtq) abrirEtq(); abrirAlbum(album); }, 1);
+    setTimeout(abre, reducir ? 60 : 750);
+  });
+  var saltaMini = function (e) {
+    cortarFundido();
+    var r = miniLinea.getBoundingClientRect(), au = sonando && sonando.au;
+    if (au && au.duration) au.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * au.duration;
+  };
+  miniLinea.addEventListener("pointerdown", function (e) { miniLinea.setPointerCapture(e.pointerId); miniLinea.dataset.arr = "1"; saltaMini(e); });
+  miniLinea.addEventListener("pointermove", function (e) { if (miniLinea.dataset.arr) saltaMini(e); });
+  ["pointerup", "pointercancel"].forEach(function (ev) { miniLinea.addEventListener(ev, function () { delete miniLinea.dataset.arr; }); });
+  function medirBarra() { document.documentElement.style.setProperty("--alto-barra", $("top").offsetHeight + "px"); }
+  if (window.ResizeObserver) new ResizeObserver(medirBarra).observe($("top"));
+  window.addEventListener("resize", medirBarra);
+
+  var metaPuesta = "";
+  function pintarMini() {
+    var p = sonando;
+    mini.hidden = !p;
+    document.body.classList.toggle("con-mini", !!p);
+    if (!p) {
+      metaPuesta = "";
+      if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; }
+      return;
+    }
+    medirBarra();
+    var nombre = nombrePista(p), texto = p.aviso || nombre, parada = !!p.au.error || p.au.paused && !(p.quiere && p.cargando && !p.au.ended && !p.au.currentTime);
+    if (miniTit.textContent !== texto) { miniTit.textContent = texto; miniTit.title = nombre + " (ir a la nota)"; }
+    if (miniPlay.getAttribute("data-parada") !== String(parada)) {
+      miniPlay.setAttribute("data-parada", String(parada));
+      miniPlay.innerHTML = parada ? M_PLAY : M_PAUSA;
+      miniPlay.title = parada ? "Reproducir" : "Pausar";
+      miniPlay.setAttribute("aria-label", miniPlay.title);
+    }
+    mini.classList.toggle("parada", parada);
+    miniAuto.classList.toggle("on", autoSig);
+    miniAuto.setAttribute("aria-pressed", autoSig ? "true" : "false");
+    miniAuto.title = autoSig ? "Pasa sola a la siguiente nota (toca para apagar)" : "Se detiene al terminar (toca para pasar a la siguiente)";
+    miniBucle.classList.toggle("on", p.au.loop);
+    miniBucle.setAttribute("aria-pressed", p.au.loop ? "true" : "false");
+    miniLlena.style.width = (p.au.duration ? Math.min(100, p.au.currentTime / p.au.duration * 100) : 0) + "%";
+    if (navigator.mediaSession && window.MediaMetadata) {
+      if (metaPuesta !== nombre) { metaPuesta = nombre; navigator.mediaSession.metadata = new MediaMetadata({ title: nombre, artist: "Notas" }); }
+      navigator.mediaSession.playbackState = p.au.paused ? "paused" : "playing";
+    }
+  }
+  if (navigator.mediaSession) {
+    [["play", function () { if (sonando) reproducir(sonando); }],
+     ["pause", function () { if (sonando) { sonando.quiere = false; sonando.au.pause(); } }],
+     ["previoustrack", function () { saltarPista(-1); }],
+     ["nexttrack", function () { saltarPista(1); }]].forEach(function (d) {
+      try { navigator.mediaSession.setActionHandler(d[0], d[1]); } catch (e) {}
+    });
+  }
   function dibujarBeat(forzar) {
     var n = seleccionada && buscar(seleccionada);
     // Todos los audios de la nota: el subido (si hay) y los de Telegram
     var audios = n ? (n.audio ? [null] : []).concat(enlacesTg(titulo.value + "\n" + cuerpo.value)) : [];
     var total = audios.length, tiene = total > 0;
     var cual = tiene ? Math.min(pistaElegida[seleccionada] || 0, total - 1) : 0;
+    // Si el audio que suena es de esta nota, al abrirla se muestra ese
+    if (forzar === true && !seguirSonando && sonando && sonando.id === seleccionada && !cambiandoPista) {
+      audios.forEach(function (t, i) { if (claveDe(t) === claveDe(sonando.tg)) cual = i; });
+      pistaElegida[seleccionada] = cual;
+    }
     var local = tiene && audios[cual] === null, tg = tiene ? audios[cual] : null;
     var clave = tiene ? seleccionada + ":" + (tg ? tg.clave : "local") + ":" + total : "";
     if (clave === beatClave && forzar !== true) return;
@@ -2419,9 +2755,9 @@
       var BUCLE = '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>';
       var fila = document.createElement("div");
       fila.className = "beat-audio";
-      var au = new Audio();
-      au.preload = "metadata";
-      au.loop = !!n.audioBucle;
+      var p = sonando && sonando.id === id && claveDe(sonando.tg) === claveDe(tg) ? sonando : crearPista(id, tg);
+      var au = p.au;
+      pistaNota = p;
       audioEl = au;
       var play = document.createElement("button");
       play.type = "button"; play.className = "ba-play"; play.innerHTML = I_PLAY; play.setAttribute("aria-label", "Reproducir");
@@ -2446,38 +2782,17 @@
         bucle.setAttribute("aria-label", bucle.title);
       };
       pintarBucle();
-      // Audio de Telegram: la dirección se pide al tocar play (o al abrir, si ese audio ya se conocía)
-      var cargando = null;
-      var traer = function () {
-        if (cargando) return cargando;
-        tiempo.textContent = "Cargando…";
-        cargando = tgDireccion(tg).then(function (u) {
-          if (audioEl !== au) return false;
-          au.src = u; pintar(); return true;
-        }, function (err) {
-          cargando = null;
-          if (audioEl === au) tiempo.textContent = err.message;
-          return false;
-        });
-        return cargando;
+      play.addEventListener("click", function () { alternarPista(p); });
+      uiNota = function () {
+        play.innerHTML = au.paused || au.error ? I_PLAY : I_PAUSA;
+        pintar();
+        if (p.aviso) tiempo.textContent = p.aviso;
+        pintarBucle();
       };
-      play.addEventListener("click", function () {
-        if (!au.paused) { au.pause(); return; }
-        if (tg && (!au.getAttribute("src") || au.error)) {
-          if (au.error) cargando = null;
-          traer().then(function (si) { if (si && audioEl === au) au.play().catch(function () {}); });
-          return;
-        }
-        au.play().catch(function () {});
-      });
-      au.addEventListener("error", function () { if (tg) tiempo.textContent = "No sonó. Toca play otra vez"; });
-      au.addEventListener("play", function () { play.innerHTML = I_PAUSA; });
-      au.addEventListener("pause", function () { play.innerHTML = I_PLAY; });
-      au.addEventListener("timeupdate", pintar);
-      au.addEventListener("loadedmetadata", pintar);
-      bucle.addEventListener("click", function () { au.loop = !au.loop; n.audioBucle = au.loop; guardar(); pintarBucle(); });
+      bucle.addEventListener("click", function () { au.loop = !au.loop; n.audioBucle = au.loop; guardar(); pintarBucle(); avisarPista(p); });
       // Arrastrar o tocar la barra para saltar a otro punto
       var salta = function (e) {
+        if (p === sonando) cortarFundido();
         var r = barra.getBoundingClientRect();
         if (au.duration) au.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * au.duration;
         pintar();
@@ -2499,7 +2814,9 @@
         var cambiar = function (paso) {
           seguirSonando = !au.paused;
           pistaElegida[id] = (cual + paso + total) % total;
+          cambiandoPista = true;
           dibujarBeat(true);
+          cambiandoPista = false;
           seguirSonando = false;
         };
         var flecha = function (paso, texto, dibujo) {
@@ -2516,19 +2833,9 @@
         fila.insertBefore(flecha(1, "Audio siguiente", '<path d="m9 18 6-6-6-6"/>'), play);
       }
       beatEl.appendChild(fila);
-      var seguir = seguirSonando;
-      if (tg) {
-        if (seguir) play.click();
-        else if (tgConfig().token && leerJSON(CLAVE_TG_AUDIOS)[tg.clave]) traer();
-        return;
-      }
-      bdOp("readonly", function (st) { return st.get(id); }).then(function (v) {
-        if (!v || seleccionada !== id || !abierta || audioEl !== au) return;
-        audioURL = URL.createObjectURL(v);
-        au.src = audioURL;
-        if (seguir) au.play().catch(function () {});
-      }).catch(function () {});
-      return;
+      uiNota();
+      if (seguirSonando) reproducir(p);
+      else if (p !== sonando && (!tg || (tgConfig().token && leerJSON(CLAVE_TG_AUDIOS)[tg.clave]))) cargarPista(p);
     }
   }
   cuerpo.addEventListener("input", function () { dibujarBeat(); });
@@ -2611,7 +2918,7 @@
     var vacia = descartar || (n && !n.titulo.trim() && !n.cuerpo.trim());
     abierta = false;
     ocultarFmt();
-    beatEl.textContent = ""; beatClave = ""; soltarAudio();   // corta el audio al cerrar
+    beatEl.textContent = ""; beatClave = ""; soltarAudio();   // si ya estaba sonando, sigue en la barrita
     olvidarEnlace();
     ocupado = true;
     if (esTactil) hoja.classList.add("animando");
@@ -4627,6 +4934,7 @@
       " del archivo, que trae " + audiosNuevos.length + " audios. ¿Continuar?")) return;
     if (consulta) cerrarBusqueda();
     soltarAudio();
+    pararTodo();
     notas = limpias;
     // Formas, fotos, emojis y colores: si el archivo los trae, reemplazan a los actuales
     if (objeto(datos.formas)) {
