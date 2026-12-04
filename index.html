@@ -107,6 +107,15 @@
   .nota.se-va { opacity: 0; transition: opacity .16s ease-out, transform .32s var(--curva), box-shadow .32s var(--curva); }
   .hoja.funde { opacity: 0; transition: top .5s var(--curva), left .5s var(--curva), width .5s var(--curva), height .5s var(--curva), border-radius .5s var(--curva), opacity .25s ease-out, transform .36s var(--curva); }
   .hoja.pop { animation: pop-centro .3s ease-out; }
+
+  /* Teléfono / tablet: animación de abrir y cerrar notas más ligera (en PC se queda igual) */
+  .hoja.animando .cuerpo { -webkit-mask-image: none; mask-image: none; }   /* sin máscara mientras la hoja cambia de tamaño */
+  @media (pointer: coarse) {
+    .fondo { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0,0,0,.24); }   /* el desenfoque de toda la pantalla es lo más pesado en móvil */
+    .hoja { box-shadow: 0 8px 22px rgba(0,0,0,.26); }
+    .hoja.abierta { box-shadow: 0 12px 30px rgba(0,0,0,.3); }
+    body.bloqueado .pe-album-fondo i { animation-play-state: paused; }   /* el fondo del álbum se detiene mientras hay una nota abierta */
+  }
   .hoja.abierta.pop .contenido { transition: opacity .12s; }
   @keyframes pop-centro { 0% { opacity: 0; transform: scale(.55); } 60% { opacity: 1; transform: scale(1.04); } 100% { opacity: 1; transform: scale(1); } }
   @keyframes pop-adentro { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.55); } }
@@ -147,7 +156,9 @@
   .cuerpo::-webkit-scrollbar { display: none; }
   .flecha { position: absolute; left: 50%; margin-left: -7px; width: 14px; height: 6px; color: var(--texto); opacity: 0; pointer-events: none; transition: opacity .2s; }
   .flecha.abajo { bottom: -14px; }
-  .flecha.visible { opacity: .65; }
+  .flecha { overflow: visible; }
+  .flecha.visible { opacity: .65; pointer-events: auto; cursor: pointer; }
+  .flecha.visible:hover { opacity: 1; }
 
   /* Menú contextual */
   .menu { --b: 34px; --g: 3px; width: calc(6 * var(--b) + 5 * var(--g) + 6px + 34px + 14px); position: fixed; z-index: 20; padding: 6px; border-radius: 16px; background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 12px 40px rgba(0,0,0,.22);
@@ -633,6 +644,18 @@
   .pe-extras .aro, .pe-extras .enlace, .pe-extras .reaccion { position: static; flex: none; }
   .pe-extras .aro { width: 24px; height: 24px; }
   .pe-extras .reaccion { width: 26px; height: 26px; font-size: 18px; opacity: 1; }
+  /* Cada tipo de icono ocupa siempre la misma casilla, así quedan alineados en columna en todas las filas (el enlace con "+" no empuja a los demás) */
+  .pe-extras .sonido { width: 26px; height: 22px; }
+  .pe-extras .enlace { width: 36px; min-width: 36px; }
+  .pe-extras .pe-sp { flex: none; height: 1px; }
+  .pe-extras .pe-sp-archivo { width: 24px; }
+  .pe-extras .pe-sp-sonido { width: 26px; }
+  .pe-extras .pe-sp-aro { width: 24px; }
+  .pe-extras .pe-sp-enlace { width: 36px; }
+  .pe-extras .pe-sp-reaccion { width: 26px; }
+  /* El "+" de los enlaces múltiples se coloca a un lado sin ocupar sitio: el icono de enlace queda en el mismo lugar que el de las filas sin "+" */
+  .pe-extras .enlace { position: relative; top: auto; right: auto; left: auto; bottom: auto; }
+  .pe-extras .enlace.varios em { position: absolute; left: calc(50% + 9px); top: 50%; transform: translateY(-50%); }
   /* Arrastrar una fila de la playlist para reordenarla */
   body.arrastrando .pe-pista { cursor: grabbing; -webkit-user-select: none; user-select: none; }
   .pe-pista.agarrada { background: rgba(0,0,0,.08); }
@@ -907,7 +930,7 @@
     <div class="campos" id="campos">
       <div class="zona">
         <div class="cuerpo vacio-c" id="cuerpo" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Escribe aquí" aria-label="Contenido de la nota"></div>
-        <svg class="flecha abajo" id="flechaAbajo" viewBox="0 0 14 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 4 6-4"/></svg>
+        <svg class="flecha abajo" id="flechaAbajo" viewBox="0 0 14 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="-12" y="-14" width="38" height="26" fill="transparent" stroke="none" pointer-events="all"/><path d="M1 1l6 4 6-4"/></svg>
       </div>
     </div>
     <div class="etqs-nota" id="etqsNota"></div>
@@ -1059,6 +1082,7 @@
   var seleccionada = null;
   var abierta = false;
   var ocupado = false;
+  var esTactil = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);   // teléfono / tablet: animaciones más ligeras
 
   var $ = function (id) { return document.getElementById(id); };
   var muro = $("muro"), vacio = $("vacio"), hoja = $("hoja");
@@ -2432,6 +2456,7 @@
     var origen = rectDe(origenEl);
     seleccionada = id;
     abierta = true;
+    if (esTactil) hoja.classList.add("animando");
     ponerLectura(enEtq && !pop);   // una nota nueva siempre se puede escribir
     titulo.value = n.titulo;
     ponerCuerpo(n);
@@ -2479,6 +2504,7 @@
     }
 
     setTimeout(function () {
+      hoja.classList.remove("animando");
       if (!abierta || seleccionada !== id) return;
       refrescarCarruseles();   // ya con la nota en su tamaño final
       if (verEnlace) { irAEnlace(0); return; }
@@ -2503,6 +2529,7 @@
     beatEl.textContent = ""; beatClave = ""; soltarAudio();   // corta el audio al cerrar
     olvidarEnlace();
     ocupado = true;
+    if (esTactil) hoja.classList.add("animando");
     seleccionada = null;
     var barra = $("nueva");
     if (barra.classList.contains("escondida")) {
@@ -2538,7 +2565,7 @@
       espera = 260;
     }
     setTimeout(function () {
-      hoja.classList.remove("visible", "descarta", "funde");
+      hoja.classList.remove("visible", "descarta", "funde", "animando");
       document.body.classList.remove("bloqueado");
       var c = muro.querySelector(".oculta");
       if (c) { c.classList.remove("oculta"); c.classList.add("revela"); }
@@ -2585,6 +2612,11 @@
   function verFlechas() {
     flechaAbajo.classList.toggle("visible", cuerpo.scrollHeight - cuerpo.clientHeight - cuerpo.scrollTop > 14);
   }
+  // Al tocar la flecha, baja suavemente hasta el final del texto
+  flechaAbajo.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  flechaAbajo.addEventListener("click", function () {
+    cuerpo.scrollTo({ top: cuerpo.scrollHeight, behavior: reducir ? "auto" : "smooth" });
+  });
   cuerpo.addEventListener("scroll", verFlechas);
   cuerpo.addEventListener("input", verFlechas);
   // Al abrir la nota o cambiar el tamaño de la ventana
@@ -4696,10 +4728,14 @@
     return lineas[0] || "Nota vacía";
   }
   // Lo que se ve a la derecha de cada fila: etiquetas (menos la del propio álbum), avance, enlace y emoji
-  function extrasDe(n, actual, fila) {
+  function extrasDe(n, actual, fila, tiene) {
+    tiene = tiene || {};
+    // Si otra fila del álbum tiene ese icono y esta no, se deja su casilla vacía para que todo quede alineado
+    function hueco(tipo) { var h = document.createElement("span"); h.className = "pe-sp pe-sp-" + tipo; h.setAttribute("aria-hidden", "true"); caja.appendChild(h); }
     var caja = document.createElement("span");
     caja.className = "pe-extras";
-    // Va primero: así queda a la izquierda de los demás iconos y no los mueve
+    // El emoji va lo más a la izquierda: al agregarlo no mueve los demás iconos
+    if (n.reaccion) caja.appendChild(crearInsignia(n.reaccion, false)); else if (tiene.reaccion) hueco("reaccion");
     if (n.archivada) {
       var arch = document.createElement("span");
       arch.className = "pe-archivo";
@@ -4708,7 +4744,7 @@
       arch.setAttribute("aria-label", "Archivada");
       arch.appendChild($("verArchivo").querySelector("svg").cloneNode(true));
       caja.appendChild(arch);
-    }
+    } else if (tiene.archivo) hueco("archivo");
     var otras = etiquetasDe(n).filter(function (x) { return x !== actual; });
     if (otras.length) {
       var et = document.createElement("span");
@@ -4716,12 +4752,11 @@
       otras.forEach(function (x) { et.appendChild(etiquetaVisual(x)); });
       caja.appendChild(et);
     }
-    if (suena(n)) caja.appendChild(crearSonido());
+    if (suena(n)) caja.appendChild(crearSonido()); else if (tiene.sonido) hueco("sonido");
     var v = progresoDe(n);
-    if (v) { var aro = crearAro(); actualizarAro(aro, v); caja.appendChild(aro); }
+    if (v) { var aro = crearAro(); actualizarAro(aro, v); caja.appendChild(aro); } else if (tiene.aro) hueco("aro");
     var enlaces = enlacesDe((n.titulo || "") + "\n" + (n.cuerpo || ""));
-    if (enlaces.length) caja.appendChild(crearEnlace(enlaces, false, fila));
-    if (n.reaccion) caja.appendChild(crearInsignia(n.reaccion, false));
+    if (enlaces.length) caja.appendChild(crearEnlace(enlaces, false, fila)); else if (tiene.enlace) hueco("enlace");
     return caja;
   }
   function pistaDe(id) { return albumLista.querySelector('[data-id="' + id + '"]'); }
@@ -4762,6 +4797,13 @@
     albumCab.appendChild(disco); albumCab.appendChild(info);
     albumLista.textContent = "";
     var todasArchivadas = lista.every(function (n) { return n.archivada; });
+    var tiene = {
+      archivo: lista.some(function (n) { return n.archivada; }),
+      sonido: lista.some(suena),
+      aro: lista.some(function (n) { return progresoDe(n) > 0; }),
+      enlace: lista.some(function (n) { return enlacesDe((n.titulo || "") + "\n" + (n.cuerpo || "")).length > 0; }),
+      reaccion: lista.some(function (n) { return !!n.reaccion; })
+    };
     lista.forEach(function (n, i) {
       var f = document.createElement("button");
       f.type = "button";
@@ -4775,7 +4817,7 @@
       nom.className = "pe-pista-tit";
       pintar(nom, titulaPista(n), null);
       f.appendChild(num); f.appendChild(play); f.appendChild(nom);
-      var extras = extrasDe(n, t, f);
+      var extras = extrasDe(n, t, f, tiene);
       if (extras.firstChild) f.appendChild(extras);
       // "Reproducir" = abrir la nota en pantalla completa para editarla
       f.addEventListener("click", function () {
@@ -5756,6 +5798,38 @@
     if (libre) { e.stopPropagation(); e.preventDefault(); abrirCfg(); }
   }, true);
 
+  /* ---- Botón "atrás" del teléfono (solo pantallas táctiles) ----
+     Cada vez que se pulsa, cierra lo que esté encima: menús, la nota abierta, el álbum, la lista de etiquetas...
+     Si ya no hay nada que cerrar (pantalla de notas), deja salir de la app como siempre. */
+  function cerrarUnaCapa() {
+    if (cfgAbierta()) { cerrarCfg(); return true; }
+    if (menuOp.classList.contains("visible")) { cerrarMenuOp(); return true; }
+    if (arr && arr.moviendo) { soltarArrastre(true); return true; }
+    if (arrP && arrP.moviendo) { soltarP(true); return true; }
+    if (menuDiv.classList.contains("visible")) { cerrarMenuDiv(); return true; }
+    if (menuPista.classList.contains("visible")) { cerrarMenuPista(); return true; }
+    if (menuFoto.classList.contains("visible")) { cerrarMenuFoto(); return true; }
+    if (menuVisible) { cerrarMenu(); return true; }
+    if (abierta) { cerrar(false); return true; }              // editor -> pantalla anterior (álbum o notas)
+    if (ocupado || enTransicion) return true;                 // animando: se ignora
+    if (cajon.classList.contains("abierto")) { cerrarCajon(); return true; }
+    if (cajaBusca.classList.contains("abierto")) { cerrarBusqueda(); return true; }
+    if (enEtq && enAlbum) { transicion(cerrarAlbum, -1); return true; }   // álbum -> lista de etiquetas
+    if (enEtq) { transicion(function () { filtroEtq = ""; cerrarEtq(); }, 1); return true; }   // etiquetas -> notas
+    if (enArchivo) { transicion(function () { cambiarVista(false); }, -1); return true; }
+    return false;
+  }
+  if (window.matchMedia && matchMedia("(pointer: coarse)").matches && window.history && history.pushState) {
+    try {
+      history.replaceState({ notasBase: 1 }, "");
+      history.pushState({ notasTope: 1 }, "");
+      window.addEventListener("popstate", function () {
+        if (cerrarUnaCapa()) { try { history.pushState({ notasTope: 1 }, ""); } catch (e) {} }
+        else history.back();   // nada que cerrar: sale de la app
+      });
+    } catch (e) {}
+  }
+
   /* ---- Sincronización automática (Firebase) ----
      Lo guardado en este navegador manda mientras no hay conexión; al volver, en cada elemento gana el cambio más reciente.
      No se suben: el token del bot ni los audios subidos desde la computadora. */
@@ -5785,6 +5859,8 @@
     if (x && typeof x === "object") return "{" + Object.keys(x).filter(function (k) { return x[k] !== undefined; }).sort().map(function (k) { return JSON.stringify(k) + ":" + fijo(x[k]); }).join(",") + "}";
     return JSON.stringify(x);
   }
+  // La posición de la barra (arriba / abajo) es propia de cada aparato: no se sube ni se baja de la nube
+  function ajustesSync() { var c = {}; Object.keys(valoresAj).forEach(function (k) { if (k !== "barra") c[k] = valoresAj[k]; }); return c; }
   var SOLO_AQUI = ["audio", "audioNombre", "audioBucle"];
   function estadoLocal() {
     var m = {};
@@ -5798,7 +5874,7 @@
     m.pos = fijo(posEtq);
     m.emojis = fijo({ lista: recientes, usos: usos });
     m.colores = fijo(ordenColores);
-    m.ajustes = fijo(valoresAj);
+    m.ajustes = fijo(ajustesSync());
     m.apoyo = fijo(tgConfig().apoyo);
     Object.keys(fotosEtq).forEach(function (t) { m["foto:" + t] = fijo(fotosEtq[t]); });
     return m;
@@ -5847,7 +5923,10 @@
     else if (k === "emojis") { recientes = x.lista || recientes; usos = x.usos || {}; guardarEmojis(); }
     else if (k === "colores") { ordenColores = x; guardarOrdenColores(); }
     else if (k === "ajustes") {
-      valoresAj = x;
+      var barraAqui = valoresAj.barra;
+      valoresAj = x || {};
+      delete valoresAj.barra;
+      if (barraAqui !== undefined) valoresAj.barra = barraAqui;
       try { localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(valoresAj)); } catch (e) {}
       AJUSTES.forEach(function (a) { a.aplicar(valorAj(a)); });
     } else if (k === "apoyo") {
