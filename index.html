@@ -559,19 +559,21 @@
   /* Deshacer / rehacer: solo en pantallas táctiles sin puntero (teléfono) */
   .dh { display: none; }
   @media (hover: none) {
-    .dh { position: fixed; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; gap: 8px; bottom: calc(66px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+    .dh { position: fixed; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; gap: 8px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
     .dh button { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 1px solid var(--borde); border-radius: 50%; background: var(--superficie); color: var(--texto); box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .dh button:active { transform: scale(.9); }
     .dh svg { width: 18px; height: 18px; }
     /* Fuera de la nota: solo cuando hay algo que deshacer o rehacer */
     .dh.hay { opacity: 1; visibility: visible; }
     .dh.sin-atras button:first-child, .dh.sin-adelante button:last-child { opacity: .4; }
-    body.con-mini .dh { bottom: calc(102px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); }
-    body.barra-arriba .dh { bottom: calc(14px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); }
+    body.con-mini .dh { bottom: calc(102px + env(safe-area-inset-bottom, 0px)); }
+    body.barra-arriba .dh { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
     /* Con la nota abierta en modo edición */
     .hoja.abierta ~ .dh { opacity: 0; visibility: hidden; }
-    body .hoja.abierta:not(.lectura) ~ .dh { z-index: 12; opacity: 1; visibility: visible; bottom: calc(2px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); }
-    body .hoja.abierta:not(.lectura) ~ .dh button { opacity: 1; width: 36px; height: 36px; }
+    body .hoja.abierta:not(.lectura) ~ .dh { z-index: 12; opacity: 1; visibility: visible; --lado: clamp(28px, calc(var(--hueco, 40px) - 6px), 36px); bottom: calc((var(--hueco, 40px) - var(--lado)) / 2); }
+    body .hoja.abierta:not(.lectura) ~ .dh button { opacity: 1; width: var(--lado); height: var(--lado); }
+    body .dh.dh.dh { width: max-content; transform-origin: 100% 100%; transition: opacity .25s, visibility .25s, left .35s var(--curva), bottom .35s var(--curva), transform .35s var(--curva); }
+    body .dh.dh.dh.teclado { --lado: 36px; left: calc(100% - 10px); transform: translateX(-100%) scale(.8); bottom: calc(var(--teclado, 0px) + 8px); }
   }
   /* Cerrar nota: bolita montada en la mera esquina de arriba a la izquierda, como una etiqueta */
   .icono.cerrar-fuera { --alto: min(680px, 90vh); position: fixed; z-index: 11; width: 30px; height: 30px; top: max(2px, calc((100vh - var(--alto)) / 2 - 9px)); left: max(2px, calc(50% - 340px)); background: #f2f2f2; color: #555; box-shadow: 0 1px 5px rgba(0,0,0,.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, visibility 0s .12s, background .15s, transform .1s; }
@@ -2178,6 +2180,8 @@
   function pantalla() {
     var w = Math.min(640, window.innerWidth - 32);
     var h = Math.min(680, Math.round(window.innerHeight * 0.9));
+    // Hueco entre el borde de abajo de la nota y el final de la pantalla (para centrar ahí deshacer / rehacer)
+    document.documentElement.style.setProperty("--hueco", (window.innerHeight - Math.round((window.innerHeight - h) / 2) - h) + "px");
     return {
       top: Math.round((window.innerHeight - h) / 2),
       left: Math.round((window.innerWidth - w) / 2),
@@ -6236,14 +6240,20 @@
     cajaDH.classList.toggle("sin-atras", !historial.length);
     cajaDH.classList.toggle("sin-adelante", !rehechos.length);
   }
-  // Con el teclado abierto, los botones suben para quedar encima de él
+  // Con el teclado abierto se hacen más chicas y se van a la derecha, justo encima de él. Se detecta porque el área visible se encoge bastante
   if (window.visualViewport) {
-    var subirDH = function () {
-      var v = window.visualViewport;
+    var altoLibre = 0, anchoVisto = 0;
+    var verTeclado = function () {
+      var v = window.visualViewport, alto = v.height * v.scale;
+      if (window.innerWidth !== anchoVisto) { anchoVisto = window.innerWidth; altoLibre = 0; }   // se giró el teléfono
+      altoLibre = Math.max(altoLibre, alto);
+      // Cuánto tapa el teclado (0 si el navegador ya encoge la página)
       cajaDH.style.setProperty("--teclado", Math.max(0, window.innerHeight - v.height - v.offsetTop) + "px");
+      cajaDH.classList.toggle("teclado", altoLibre - alto > 150);
     };
-    window.visualViewport.addEventListener("resize", subirDH);
-    window.visualViewport.addEventListener("scroll", subirDH);
+    window.visualViewport.addEventListener("resize", verTeclado);
+    window.visualViewport.addEventListener("scroll", verTeclado);
+    verTeclado();
   }
   pintarDH();
 
