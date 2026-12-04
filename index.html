@@ -5800,7 +5800,7 @@
 
   /* ---- Botón "atrás" del teléfono (solo pantallas táctiles) ----
      Cada vez que se pulsa, cierra lo que esté encima: menús, la nota abierta, el álbum, la lista de etiquetas...
-     Si ya no hay nada que cerrar (pantalla de notas), deja salir de la app como siempre. */
+     Estando en la pantalla de notas (inicio) ya no hace nada: no cierra la app. */
   function cerrarUnaCapa() {
     if (cfgAbierta()) { cerrarCfg(); return true; }
     if (menuOp.classList.contains("visible")) { cerrarMenuOp(); return true; }
@@ -5824,8 +5824,9 @@
       history.replaceState({ notasBase: 1 }, "");
       history.pushState({ notasTope: 1 }, "");
       window.addEventListener("popstate", function () {
-        if (cerrarUnaCapa()) { try { history.pushState({ notasTope: 1 }, ""); } catch (e) {} }
-        else history.back();   // nada que cerrar: sale de la app
+        // "Atrás" nunca cierra la app: como mucho regresa hasta la pantalla de inicio (las notas) y ahí se queda
+        try { cerrarUnaCapa(); }
+        finally { try { history.pushState({ notasTope: 1 }, ""); } catch (e) {} }   // siempre se repone la entrada, pase lo que pase
       });
     } catch (e) {}
   }
