@@ -741,7 +741,68 @@
   .pe.ajustando .pe-giro { animation: none !important; transform: none !important; }
   /* PRUEBA: nombres y conteo centrados en la pantalla de Etiquetas (borrar esta regla para volver a la izquierda) */
   #pagEtq .pe .pe-nombre, #pagEtq .pe .pe-cuenta { align-self: stretch; text-align: center; }
+  /* Lista de etiquetas en una sola cuadrícula ordenada (todas las formas juntas, sin grupos sueltos).
+     PC: filas horizontales con columnas alineadas. Teléfono: lista vertical, portada a la izquierda y nombre a la derecha */
+  body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) { display: grid; grid-template-columns: repeat(var(--cols, auto-fill), 190px); justify-content: center; align-content: center; gap: 30px 24px; }
+  body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-seccion:not(.oculto), body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-rejilla { display: contents; }
+  body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-seccion h2, body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-vacio { grid-column: 1 / -1; margin: 0; }
+  body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe { width: auto; }
+  body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-pildora .pe-arte { margin: 58px 0; }   /* la píldora queda centrada en la misma altura que las portadas */
+  @media (max-width: 720px) {
+    body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; padding-top: 16px; }
+    body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 16px; align-items: center; padding: 8px 10px; text-align: left; }
+    body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-arte { grid-row: 1 / span 2; width: 76px; margin: 0; }
+    body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-pildora .pe-arte { aspect-ratio: 2 / 1; margin: 0; }
+    body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-nombre { margin: 0; align-self: end; text-align: left; font-size: 1.05rem; }
+    body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-cuenta { margin: 2px 0 0; align-self: start; text-align: left; }
+    body.en-etq #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-inicial { font-size: 2rem; }
+  }
   .pe-menu button[hidden] { display: none; }
+  /* Distribución de la pantalla de Etiquetas (clic derecho en un espacio vacío). La predeterminada no lleva clase */
+  .pe-menu .dist-lista-op[hidden] { display: none; }
+  .pe-menu .dist-lista-op { margin: 2px 0 0; padding-left: 10px; }
+  .pe-menu .dist-lista-op button { margin: 0; padding: 8px 12px; font-size: .92rem; }
+  .pe-menu .dist-lista-op button::before { display: none; }
+  .pe-menu .dist-lista-op button[aria-checked="false"] svg { visibility: hidden; }
+  /* Compacta: portadas más chicas, caben más por fila */
+  body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) { grid-template-columns: repeat(var(--cols, auto-fill), 130px); gap: 18px 14px; }
+  body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe { padding: 8px 8px 10px; }
+  body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-nombre { margin-top: 8px; font-size: .88rem; }
+  body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-cuenta { font-size: .76rem; }
+  body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-pildora .pe-arte { margin: 35px 0; }
+  body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe:not(.con-foto) .pe-inicial { font-size: 2.8rem; }
+  body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-pildora:not(.con-foto) .pe-inicial { font-size: 1.2rem; }
+  /* Lista: una fila por etiqueta, portada a la izquierda y nombre a la derecha */
+  body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) { grid-template-columns: minmax(0, 560px); align-content: safe center; gap: 4px; }
+  body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) .pe { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 16px; align-items: center; padding: 8px 10px; }
+  body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) .pe:hover { transform: scale(1.02); }
+  body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-arte { grid-row: 1 / span 2; width: 64px; margin: 0; }
+  body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-pildora .pe-arte { aspect-ratio: 2 / 1; }
+  body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-nombre { margin: 0; align-self: end; text-align: left; }
+  body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-cuenta { margin: 2px 0 0; align-self: start; text-align: left; }
+  body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-inicial { font-size: 1.6rem; }
+  /* Mosaico: solo las portadas, juntas y sin texto (el nombre sale al dejar el puntero encima) */
+  body.en-etq.dist-mosaico #pagEtq:not(:has(.pe-album:not(.oculto))) { gap: 8px; }
+  body.en-etq.dist-mosaico #pagEtq:not(:has(.pe-album:not(.oculto))) .pe { padding: 0; }
+  body.en-etq.dist-mosaico #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-nombre, body.en-etq.dist-mosaico #pagEtq:not(:has(.pe-album:not(.oculto))) .pe:not(.ajustando) .pe-cuenta { display: none; }
+  body.en-etq.dist-mosaico #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-pildora .pe-arte { margin: 58px 0; }
+  @media (max-width: 720px) {
+    body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 4px; }
+    body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe { display: block; padding: 6px; }
+    body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-arte { width: 100%; }
+    body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-pildora .pe-arte { aspect-ratio: 1.4 / 1; margin: 14% 0; }
+    body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-nombre { margin-top: 6px; text-align: center; font-size: .84rem; }
+    body.en-etq.dist-compacta #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-cuenta { text-align: center; }
+    body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; }
+    body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) .pe { grid-template-columns: 48px minmax(0, 1fr); padding: 5px 10px; }
+    body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-arte { width: 48px; }
+    body.en-etq.dist-lista #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-inicial { font-size: 1.2rem; }
+    body.en-etq.dist-mosaico #pagEtq:not(:has(.pe-album:not(.oculto))) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    body.en-etq.dist-mosaico #pagEtq:not(:has(.pe-album:not(.oculto))) .pe { display: block; padding: 0; }
+    body.en-etq.dist-mosaico #pagEtq:not(:has(.pe-album:not(.oculto))) .pe .pe-arte { width: 100%; }
+    body.en-etq.dist-mosaico #pagEtq:not(:has(.pe-album:not(.oculto))) .pe-pildora .pe-arte { aspect-ratio: 2 / 1; margin: 25% 0; }
+    body.en-etq.dist-mosaico #pagEtq:not(:has(.pe-album:not(.oculto))) .pe:not(.con-foto) .pe-inicial { font-size: 3rem; }
+  }
   /* Cajón del archivo */
   .cajon-velo { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.22); opacity: 0; pointer-events: none; transition: opacity .25s; }
   .cajon-velo.abierto { opacity: 1; pointer-events: auto; }
@@ -924,7 +985,6 @@
 
 <section class="pag-etq" id="pagEtq" aria-label="Etiquetas">
   <div class="pe-seccion" id="etqSecDiscos">
-    <h2>Etiquetas</h2>
     <div class="pe-rejilla" id="etqDiscos"></div>
   </div>
   <div class="pe-seccion" id="etqSecPortadas">
@@ -4351,9 +4411,18 @@
     setTimeout(function () { ocupado = false; dibujar(null, false, false, true); }, reducir ? 0 : 400);
   });
 
-  /* Botón de inicio: sube hasta arriba, como la tecla Inicio */
+  /* Botón de inicio: lleva a la pantalla elegida en Opciones ("Pantalla principal"); si ya estás en ella, sube hasta arriba */
   $("inicio").addEventListener("click", function () {
     if (abierta || ocupado) return;
+    if (valorAj(AJUSTES.filter(function (a) { return a.id === "inicio"; })[0]) === "notas") {
+      if (enEtq) transicion(function () { filtroEtq = ""; cerrarEtq(); }, 1);
+      else if (enArchivo) transicion(function () { cambiarVista(false); }, -1);
+      else {
+        if (filtroEtq || porEtiqueta) { filtroEtq = ""; porEtiqueta = false; dibujar(null, true); }
+        window.scrollTo({ top: 0, behavior: reducir ? "auto" : "smooth" });
+      }
+      return;
+    }
     if (enEtq && enAlbum) { transicion(cerrarAlbum, -1); return; }
     if (enEtq) { window.scrollTo({ top: 0, behavior: reducir ? "auto" : "smooth" }); return; }
     transicion(function () {
@@ -4730,7 +4799,31 @@
     $("etqSecPildoras").classList.toggle("oculto", !rejPildoras.firstChild);
     sinEtq.classList.toggle("oculto", todas.length > 0);
     if (!todas.length) revisarSinEtq();
+    repartirColumnasEtq();
   }
+  /* Elige cuántas columnas tendrá la cuadrícula para que ninguna fila quede con una sola etiqueta (6 -> 3+3, 7 -> 4+3...) */
+  function repartirColumnasEtq() {
+    var pag = $("pagEtq");
+    if (!pag.clientWidth) return;
+    var n = pag.querySelectorAll(".pe-rejilla > .pe").length;
+    var cs = getComputedStyle(pag);
+    var util = pag.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    var cl = document.body.classList;   // el ancho de cada columna depende de la distribución elegida
+    var ancho = cl.contains("dist-compacta") ? 130 : 190, hueco = cl.contains("dist-compacta") ? 14 : (cl.contains("dist-mosaico") ? 8 : 24);
+    var fit = Math.max(1, Math.floor((util + hueco) / (ancho + hueco)));
+    var cols = fit;
+    if (n > 0 && n <= fit) cols = n;
+    else if (n > fit) {
+      for (var r = Math.ceil(n / fit); r <= n; r++) {
+        var c = Math.ceil(n / r), filas = Math.ceil(n / c), ultima = n - (filas - 1) * c;
+        if (c < 2) break;
+        if (ultima >= 2) { cols = c; break; }
+      }
+    }
+    pag.style.setProperty("--cols", String(cols));
+  }
+  if (window.ResizeObserver) new ResizeObserver(repartirColumnasEtq).observe($("pagEtq"));
+  else window.addEventListener("resize", repartirColumnasEtq);
   /* ---- Álbum: al tocar un disco se ven sus notas como una lista de canciones ---- */
   var enAlbum = "";
   var albumEl = $("etqAlbum"), albumCab = $("etqAlbumCab"), albumLista = $("etqPistas");
@@ -5810,6 +5903,68 @@
   vestirOpcion(btnOp, "Opciones", "opciones");
   menuOp.appendChild(btnOp);
   document.body.appendChild(menuOp);
+  // "Distribución" (solo en la pantalla de Etiquetas). Se guarda aparte de los ajustes: no se sincroniza ni va en el respaldo
+  var CLAVE_DIST = "notas-distribucion-etq-v1", distEtq = "normal";
+  var DISTS = [["normal", "Predeterminada"], ["compacta", "Compacta"], ["lista", "Lista"], ["mosaico", "Mosaico"]];
+  try { distEtq = localStorage.getItem(CLAVE_DIST) || "normal"; } catch (e) {}
+  if (!DISTS.some(function (d) { return d[0] === distEtq; })) distEtq = "normal";
+  var btnDist = document.createElement("button"), opsDist = document.createElement("div");
+  btnDist.type = "button";
+  btnDist.setAttribute("role", "menuitem");
+  btnDist.innerHTML = '<span>Distribución</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>';
+  opsDist.className = "dist-lista-op";
+  menuOp.insertBefore(btnDist, btnOp);
+  menuOp.insertBefore(opsDist, btnOp);
+  function aplicarDist() {
+    DISTS.forEach(function (d) { document.body.classList.toggle("dist-" + d[0], d[0] !== "normal" && d[0] === distEtq); });
+    Array.prototype.forEach.call(opsDist.children, function (b) { b.setAttribute("aria-checked", b.getAttribute("data-dist") === distEtq ? "true" : "false"); });
+    repartirColumnasEtq();
+  }
+  DISTS.forEach(function (d) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "menuitemradio");
+    b.setAttribute("data-dist", d[0]);
+    b.innerHTML = "<span>" + d[1] + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+    b.addEventListener("click", function () {
+      distEtq = d[0];
+      try { localStorage.setItem(CLAVE_DIST, distEtq); } catch (e) {}
+      cerrarMenuOp();
+      animarDist(aplicarDist);
+    });
+    opsDist.appendChild(b);
+  });
+  // Cada portada viaja desde donde estaba hasta su nuevo lugar y tamaño, una tras otra y con un pequeño rebote
+  function animarDist(cambiar) {
+    var cartas = Array.prototype.slice.call(document.querySelectorAll("#pagEtq .pe-rejilla > .pe"));
+    if (reducir || !cartas.length || !cartas[0].animate) { cambiar(); return; }
+    function partes(c) { return [c.querySelector(".pe-arte"), c.querySelector(".pe-nombre"), c.querySelector(".pe-cuenta")]; }
+    var antes = cartas.map(function (c) { return partes(c)[0].getBoundingClientRect(); });   // incluye la animación en curso, si la hay
+    cartas.forEach(function (c) { partes(c).forEach(function (el) { el.getAnimations().forEach(function (a) { if (a.id === "dist") a.cancel(); }); }); });
+    cambiar();
+    cartas.forEach(function (c, i) {
+      var p = partes(c), a = antes[i], d = p[0].getBoundingClientRect(), espera = Math.min(i, 14) * 30;
+      if (!a.width || !d.width) return;
+      p[0].animate(
+        [{ transformOrigin: "0 0", transform: "translate(" + (a.left - d.left) + "px, " + (a.top - d.top) + "px) scale(" + (a.width / d.width) + ", " + (a.height / d.height) + ")" },
+         { transformOrigin: "0 0", transform: "none" }],
+        { duration: 620, delay: espera, easing: "cubic-bezier(.34, 1.22, .5, 1)", fill: "backwards" }
+      ).id = "dist";
+      [p[1], p[2]].forEach(function (el) {
+        el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+          { duration: 340, delay: espera + 280, easing: "ease-out", fill: "backwards" }).id = "dist";
+      });
+    });
+  }
+  function subirMenuOp() {   // que el menú no se salga por abajo
+    menuOp.style.top = Math.max(8, Math.min(parseFloat(menuOp.style.top) || 8, window.innerHeight - menuOp.offsetHeight - 8)) + "px";
+  }
+  btnDist.addEventListener("click", function () {
+    opsDist.hidden = !opsDist.hidden;
+    btnDist.setAttribute("aria-expanded", opsDist.hidden ? "false" : "true");
+    subirMenuOp();
+  });
+  aplicarDist();
   function cerrarMenuOp() { menuOp.classList.remove("visible"); }
   btnOp.addEventListener("click", function () { cerrarMenuOp(); abrirCfg(); });
   document.addEventListener("contextmenu", function (e) {
@@ -5817,7 +5972,10 @@
     if (e.defaultPrevented || abierta || cfgAbierta()) return;
     if (e.target.closest && e.target.closest(".top, .pe, .nota, .pe-pista, .menu, .pe-menu, .hoja, .fondo, .cfg-fondo, button, input, textarea, a")) return;
     e.preventDefault();
-    menuOp.style.left = Math.max(8, Math.min(e.clientX, window.innerWidth - 190)) + "px";
+    btnDist.hidden = !(enEtq && !enAlbum);   // solo en la lista de etiquetas
+    opsDist.hidden = true;
+    btnDist.setAttribute("aria-expanded", "false");
+    menuOp.style.left = Math.max(8, Math.min(e.clientX, window.innerWidth - 200)) + "px";
     menuOp.style.top = Math.max(8, Math.min(e.clientY, window.innerHeight - menuOp.offsetHeight - 8)) + "px";
     menuOp.classList.add("visible");
   });
