@@ -551,6 +551,12 @@
   .hoja .campos { padding-bottom: 0; }
   .hoja .cuerpo { padding-bottom: 64px; scroll-padding-bottom: 64px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 80px), rgba(0,0,0,.25) calc(100% - 36px), transparent calc(100% - 6px)); mask-image: linear-gradient(to bottom, #000 calc(100% - 80px), rgba(0,0,0,.25) calc(100% - 36px), transparent calc(100% - 6px)); }
   .hoja .zona .flecha.abajo { bottom: 8px; }
+  /* Teléfono con la nota en pantalla completa: se ocultan la barra de menú y lo que flota junto a ella */
+  @media (hover: none) {
+    .top, .mini { transition: opacity .25s, visibility .25s; }
+    body:has(.hoja.abierta) .top, body:has(.hoja.abierta) .mini, body:has(.hoja.abierta) .nube { opacity: 0 !important; visibility: hidden; pointer-events: none; }
+    body .icono.cerrar-fuera { top: max(2px, calc(var(--hoja-top, 24px) - 9px)); }
+  }
   /* Deshacer / rehacer: solo en pantallas táctiles sin puntero (teléfono) */
   .dh { display: none; }
   @media (hover: none) {
@@ -565,8 +571,8 @@
     body.barra-arriba .dh { bottom: calc(14px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); }
     /* Con la nota abierta en modo edición */
     .hoja.abierta ~ .dh { opacity: 0; visibility: hidden; }
-    body .hoja.abierta:not(.lectura) ~ .dh { z-index: 12; opacity: 1; visibility: visible; bottom: calc(10px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); }
-    body .hoja.abierta:not(.lectura) ~ .dh button { opacity: 1; }
+    body .hoja.abierta:not(.lectura) ~ .dh { z-index: 12; opacity: 1; visibility: visible; bottom: calc(3px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); }
+    body .hoja.abierta:not(.lectura) ~ .dh button { opacity: 1; width: 36px; height: 36px; }
   }
   /* Cerrar nota: bolita montada en la mera esquina de arriba a la izquierda, como una etiqueta */
   .icono.cerrar-fuera { --alto: min(680px, 90vh); position: fixed; z-index: 11; width: 30px; height: 30px; top: max(2px, calc((100vh - var(--alto)) / 2 - 9px)); left: max(2px, calc(50% - 340px)); background: #f2f2f2; color: #555; box-shadow: 0 1px 5px rgba(0,0,0,.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, visibility 0s .12s, background .15s, transform .1s; }
@@ -2173,6 +2179,9 @@
   function pantalla() {
     var w = Math.min(640, window.innerWidth - 32);
     var h = Math.min(680, Math.round(window.innerHeight * 0.9));
+    // Teléfono: sin la barra de menú, la nota usa casi todo el alto, con el mismo margen arriba y abajo
+    if (window.matchMedia("(hover: none)").matches) h = window.innerHeight - 48;
+    document.documentElement.style.setProperty("--hoja-top", Math.round((window.innerHeight - h) / 2) + "px");
     return {
       top: Math.round((window.innerHeight - h) / 2),
       left: Math.round((window.innerWidth - w) / 2),
