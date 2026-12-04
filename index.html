@@ -1006,6 +1006,12 @@
   .nube.tocable { pointer-events: auto; cursor: pointer; }
   .nube.ida { opacity: 0 !important; transform: scale(.4); transition: opacity .35s, transform .35s; }
   .nube.onda::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid #5fbf84; animation: n-onda .8s ease-out forwards; }
+  /* Solo en computadora: abajo a la izquierda (si la barra está abajo, justo encima de ella) */
+  @media (hover: hover) and (pointer: fine) {
+    body .nube, body.barra-arriba .nube { left: 14px; margin-left: 0; top: auto; bottom: 14px; }
+    body:not(.barra-arriba) .nube { bottom: 64px; }
+    body:not(.barra-arriba) .filtros { margin-top: 0; }
+  }
   @keyframes n-trazo { to { stroke-dashoffset: 0; } }
   @keyframes n-giro { to { transform: rotate(360deg); } }
   @keyframes n-salto { 0% { transform: scale(1); } 35% { transform: scale(.78); } 70% { transform: scale(1.18); } 100% { transform: scale(1); } }
