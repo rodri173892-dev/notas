@@ -42,6 +42,10 @@
   .cfg-fondo.visible { opacity: 1; visibility: visible; transition: opacity .25s, visibility 0s; }
   .cfg-panel { position: relative; width: min(460px, 100%); max-height: min(640px, 100%); overflow: auto; padding: 22px 22px 14px; background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.3); transform: scale(.94); transition: transform .3s var(--curva); scrollbar-width: none; }
   .cfg-panel::-webkit-scrollbar { display: none; }
+  /* Píldora blanca para cerrar la app, centrada abajo y fuera de la ventana */
+  .cfg-salir { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: 16px 44px; border: 0; border-radius: 999px; background: #fff; color: #111; font-size: 1.1rem; font-weight: 700; letter-spacing: .01em; white-space: nowrap; cursor: pointer; box-shadow: 0 8px 28px rgba(0,0,0,.35); transition: transform .12s, box-shadow .12s; }
+  .cfg-salir:hover { box-shadow: 0 10px 32px rgba(0,0,0,.45); }
+  .cfg-salir:active { transform: translateX(-50%) scale(.96); }
   .cfg-fondo.visible .cfg-panel { transform: none; }
   .cfg-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .cfg-cab h2 { margin: 0; font-size: 1.3rem; }
@@ -895,6 +899,7 @@
     </div>
     <div id="cfgLista"></div>
   </div>
+  <button type="button" class="cfg-salir" id="cfgSalir">Cerrar Notas</button>
 </div>
 
 <section class="pag-etq" id="pagEtq" aria-label="Etiquetas">
@@ -5352,6 +5357,12 @@
     if (cfgAntes && cfgAntes.focus) { try { cfgAntes.focus(); } catch (e) {} }
   }
   $("cfgCerrar").addEventListener("click", cerrarCfg);
+  // Cierra la app. Si el navegador no deja cerrar la ventana por script, deja la pantalla en blanco (todo ya está guardado)
+  $("cfgSalir").addEventListener("click", function () {
+    try { guardar(); } catch (e) {}
+    try { window.close(); } catch (e) {}
+    setTimeout(function () { try { location.replace("about:blank"); } catch (e) {} }, 350);
+  });
   cfgFondo.addEventListener("mousedown", function (e) { if (e.target === cfgFondo) cerrarCfg(); });
   // Gesto oculto: en un espacio vacío de la barra, sostener lo mismo que para arrastrar una nota. Mientras la barra esté agarrada se ve una previa semitransparente
   // (opacidad fija) en el lado opuesto; al cruzar una línea imaginaria (algo más cerca de ese lado que del centro), la barra salta de golpe ahí
