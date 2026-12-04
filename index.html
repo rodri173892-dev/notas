@@ -152,27 +152,67 @@
   .ba-bucle.on { opacity: 1; color: var(--texto, #222) !important; background: var(--borde) !important; }
   .ba-bucle svg { width: 14px; height: 14px; }
   /* Barrita mini del reproductor global: título, controles chicos y una línea de avance pegada a la barra principal */
-  .mini { position: fixed; z-index: 5; left: 0; right: 0; bottom: var(--alto-barra, 54px); display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 34px; padding: 0 14px 2px 18px; color: var(--texto); background: linear-gradient(to top, var(--fondo) 35%, transparent); }
+  .mini { position: fixed; z-index: 5; left: 0; right: 0; bottom: var(--alto-barra, 54px); display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 34px; padding: 0 14px 2px 18px; color: var(--texto); pointer-events: none; }
+  .mini::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .45s; background: linear-gradient(to top, var(--fondo) 35%, transparent); }
   .mini[hidden] { display: none; }
   .mini button { border: 0; padding: 0; background: none; color: inherit; cursor: pointer; }
-  .mini .mini-tit { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; opacity: .85; }
+  .mini-izq { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .mini .mini-tit { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; }
   .mini-botones { flex: none; display: flex; align-items: center; }
   .mini-botones button { display: grid; place-items: center; width: 24px; height: 28px; opacity: .8; }
   .mini-botones button:hover { opacity: 1; }
-  .mini-botones svg { width: 13px; height: 13px; }
+  .mini-botones svg, .mini .mini-x svg { width: 13px; height: 13px; }
+  .mini .mini-x { flex: none; display: grid; place-items: center; width: 24px; height: 28px; margin-left: -6px; }
+  /* La ✕ va más chica y tenue que los controles (el área para tocarla es la misma) */
+  .mini .mini-x svg { width: 9px; height: 9px; opacity: .45; transition: opacity .2s; }
+  .mini .mini-x:hover svg { opacity: .9; }
+  .mini-botones button { border-radius: 50%; transition: opacity .3s, transform .15s; }
+  .mini-botones button:active { transform: scale(.82); }
+  .mini-botones .mini-play:active { transform: none; }
   .mini-botones .mini-bucle { opacity: .4; }
   .mini-botones .mini-bucle.on { opacity: 1; }
   .mini-botones .mini-auto { opacity: .4; }
   .mini-botones .mini-auto.on { opacity: 1; }
-  .mini-botones .mini-x { display: none; margin-right: 6px; opacity: .45; }
-  .mini.parada .mini-x { display: grid; }   /* la ✕ solo sale en pausa */
   .mini-linea { position: absolute; left: 0; right: 0; bottom: -6px; height: 12px; cursor: pointer; touch-action: none; }
   .mini-linea span { position: absolute; left: 0; right: 0; top: 5px; height: 1px; background: var(--borde); }
   .mini-linea i { position: absolute; left: 0; top: 0; height: 1.5px; width: 0; background: var(--texto); }
   .mini-linea i::after { content: ""; position: absolute; right: -3px; top: -2.5px; width: 6px; height: 6px; border-radius: 50%; background: var(--texto); }
-  @media (pointer: coarse) { .mini-botones button { width: 34px; height: 32px; } }
+  @media (pointer: coarse) { .mini-botones button, .mini .mini-x { width: 34px; height: 32px; } }
+  /* Escondida: solo queda la línea. Todo lo demás se desvanece y baja hacia la barra */
+  .mini .mini-x, .mini .mini-tit, .mini .mini-botones, .mini .mini-linea i::after { opacity: 0; transition: opacity .45s ease; }
+  .mini .mini-linea { pointer-events: none; }
+  .mini.visible::before, .mini.avisa::before, .mini:has(:focus-visible)::before { opacity: 1; }
+  .mini.visible .mini-x, .mini.visible .mini-tit, .mini.visible .mini-botones, .mini.visible .mini-linea i::after, .mini.avisa .mini-tit,
+  .mini:has(:focus-visible) .mini-x, .mini:has(:focus-visible) .mini-tit, .mini:has(:focus-visible) .mini-botones { opacity: 1; transform: none; }
+  .mini.visible .mini-izq, .mini.visible .mini-botones, .mini.visible .mini-linea { pointer-events: auto; }
+  body.barra-arriba .mini .mini-x, body.barra-arriba .mini .mini-tit, body.barra-arriba .mini .mini-botones, body.barra-arriba .mini .mini-linea i::after { transform: none; }
+  body.barra-arriba .mini.visible .mini-x, body.barra-arriba .mini.visible .mini-tit, body.barra-arriba .mini.visible .mini-botones, body.barra-arriba .mini.visible .mini-linea i::after, body.barra-arriba .mini.avisa .mini-tit,
+  body.barra-arriba .mini:has(:focus-visible) .mini-x, body.barra-arriba .mini:has(:focus-visible) .mini-tit, body.barra-arriba .mini:has(:focus-visible) .mini-botones { transform: none; }
+  /* Teléfono (sin puntero): título, ✕ y controles siempre a la vista; solo la bolita sale mientras se arrastra */
+  @media (hover: none) {
+    body .mini.mini::before { opacity: 1; }
+    body .mini.mini .mini-x, body .mini.mini .mini-tit, body .mini.mini .mini-botones { opacity: 1; transform: none; }
+    body .mini.mini .mini-izq, body .mini.mini .mini-botones, body .mini.mini .mini-linea { pointer-events: auto; }
+    body .mini.mini .mini-linea i::after { opacity: 0; transform: none; transition: opacity .2s; }
+    body .mini.mini .mini-linea[data-arr] i::after { opacity: 1; }
+  }
+  /* Álbum: el número se vuelve play al pasar el puntero (solo si la nota tiene audio) y pausa mientras suena */
+  /* Número, play y pausa comparten casilla y se cambian con un fundido */
+  .pe-num { transition: opacity .35s ease; }
+  .pe-play { justify-self: center; width: 40px; height: 20px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+  .pe-play svg { grid-area: 1 / 1; transition: opacity .35s ease; }
+  .pe-play .i-pausa, .pe-pista.sonando-ya .pe-play .i-play { opacity: 0; }
+  .pe-pista.sonando-ya .pe-play .i-pausa { opacity: 1; }
+  .pe-pista.sonando-ya .pe-num { opacity: 0; }
+  .pe-pista.sonando-ya .pe-play { opacity: 1; pointer-events: auto; }
+  @media (hover: hover) {
+    .pe-pista.con-audio:hover .pe-num { opacity: 0; }
+    .pe-pista.con-audio:hover .pe-play { opacity: 1; pointer-events: auto; }
+  }
+  .menu-cross button[aria-checked="false"] svg { visibility: hidden; }
   body.con-mini { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-  body.barra-arriba .mini { bottom: auto; top: var(--alto-barra, 54px); padding-top: 2px; padding-bottom: 0; background: linear-gradient(to bottom, var(--fondo) 35%, transparent); }
+  body.barra-arriba .mini { bottom: auto; top: var(--alto-barra, 54px); padding-top: 2px; padding-bottom: 0; }
+  body.barra-arriba .mini::before { background: linear-gradient(to bottom, var(--fondo) 35%, transparent); }
   body.barra-arriba .mini-linea { bottom: auto; top: -6px; }
   body.barra-arriba.con-mini { padding-top: calc(88px + env(safe-area-inset-top, 0px)); padding-bottom: 0; }
   .beat-quitar { flex: none; width: 20px; height: 20px; font-size: .75rem; border: 0; border-radius: 50%; background: none; color: var(--texto-suave); cursor: pointer; opacity: .6; }
@@ -511,6 +551,23 @@
   .hoja .campos { padding-bottom: 0; }
   .hoja .cuerpo { padding-bottom: 64px; scroll-padding-bottom: 64px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 80px), rgba(0,0,0,.25) calc(100% - 36px), transparent calc(100% - 6px)); mask-image: linear-gradient(to bottom, #000 calc(100% - 80px), rgba(0,0,0,.25) calc(100% - 36px), transparent calc(100% - 6px)); }
   .hoja .zona .flecha.abajo { bottom: 8px; }
+  /* Deshacer / rehacer: solo en pantallas táctiles sin puntero (teléfono) */
+  .dh { display: none; }
+  @media (hover: none) {
+    .dh { position: fixed; right: 12px; z-index: 6; display: flex; gap: 8px; bottom: calc(66px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+    .dh button { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 1px solid var(--borde); border-radius: 50%; background: var(--superficie); color: var(--texto); box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .dh button:active { transform: scale(.9); }
+    .dh svg { width: 18px; height: 18px; }
+    /* Fuera de la nota: solo cuando hay algo que deshacer o rehacer */
+    .dh.hay { opacity: 1; visibility: visible; }
+    .dh.sin-atras button:first-child, .dh.sin-adelante button:last-child { opacity: .4; }
+    body.con-mini .dh { bottom: calc(102px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); }
+    body.barra-arriba .dh { bottom: calc(14px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); }
+    /* Con la nota abierta en modo edición */
+    .hoja.abierta ~ .dh { opacity: 0; visibility: hidden; }
+    body .hoja.abierta:not(.lectura) ~ .dh { z-index: 12; opacity: 1; visibility: visible; bottom: calc(10px + var(--teclado, 0px) + env(safe-area-inset-bottom, 0px)); }
+    body .hoja.abierta:not(.lectura) ~ .dh button { opacity: 1; }
+  }
   /* Cerrar nota: bolita montada en la mera esquina de arriba a la izquierda, como una etiqueta */
   .icono.cerrar-fuera { --alto: min(680px, 90vh); position: fixed; z-index: 11; width: 30px; height: 30px; top: max(2px, calc((100vh - var(--alto)) / 2 - 9px)); left: max(2px, calc(50% - 340px)); background: #f2f2f2; color: #555; box-shadow: 0 1px 5px rgba(0,0,0,.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, visibility 0s .12s, background .15s, transform .1s; }
   .icono.cerrar-fuera svg { width: 14px; height: 14px; }
@@ -670,7 +727,6 @@
   .pe-num { color: var(--texto-suave); font-size: .95rem; }
   /* En la playlist: título semitransparente si la nota está archivada (salvo que todas lo estén) */
   .pe-pista.atenuada .pe-pista-tit { opacity: .45; }
-  .pe-play { display: none; }
   .pe-play svg { width: 16px; height: 16px; }
   /* Lo que lleva cada nota (etiquetas, avance, enlace y emoji) se ve a la derecha de su fila */
   .pe-extras { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; max-width: 55vw; }
@@ -1334,6 +1390,7 @@
     historial.push({ atras: atras, adelante: adelante });
     if (historial.length > TOPE_DESHACER) historial.shift();
     rehechos = [];   // al hacer algo nuevo ya no hay nada que rehacer
+    pintarDH();
   }
   // Recuerda cómo estaba un dato de una nota (color, contorno o emoji) antes de cambiarlo
   function recordarCampo(nota, campo, nuevo) {
@@ -1356,8 +1413,9 @@
       guardar();
       dibujar(null, false, false, true);
       if (enAlbum) dibujarAlbum();
-      return;
+      break;
     }
+    pintarDH();
   }
 
   function guardar() {
@@ -2545,8 +2603,15 @@
      La preferencia es de este dispositivo. Donde el navegador no deja cambiar el volumen (iPhone), pasa sin mezcla. */
   var CLAVE_AUTO = "notas-audio-auto-v1", autoSig = true, FUNDIDO = 6;
   try { autoSig = localStorage.getItem(CLAVE_AUTO) !== "0"; } catch (e) {}
+  var CLAVE_CROSS = "notas-audio-crossfade-v1", cruzar = false;
+  try { cruzar = localStorage.getItem(CLAVE_CROSS) === "1"; } catch (e) {}
   var proxima = null, fundido = null;
   var hayVolumen = (function () { try { var a = new Audio(); a.volume = .5; return a.volume === .5; } catch (e) { return false; } })();
+  function ponerAuto(si) {
+    autoSig = si;
+    try { localStorage.setItem(CLAVE_AUTO, si ? "1" : "0"); } catch (e) {}
+    if (!si) { cortarFundido(); soltarProxima(); }
+  }
   function siguienteNota(actual) {
     var c = colaDe(actual);
     for (var k = c.i + 1; k < c.lista.length; k++) if (c.lista[k].id !== actual.id) return c.lista[k];
@@ -2587,6 +2652,7 @@
   }
   function empezarFundido(sale, entra, dura) {
     proxima = null;
+    entra.au.loop = false;
     entra.au.volume = 0;
     entra.quiere = true;
     sonando = entra;
@@ -2612,21 +2678,19 @@
     if (!autoSig || au.loop) return;
     if (ev === "ended") {
       var sig = prepararProxima(p);
-      if (sig) { proxima = null; reproducir(sig); sig.album = p.album; }
+      if (sig) { proxima = null; sig.au.loop = false; reproducir(sig); sig.album = p.album; }
       return;
     }
     if (ev !== "timeupdate" || au.paused || !isFinite(d) || !d) return;
-    var dura = Math.min(FUNDIDO, d / 4), queda = d - au.currentTime;
+    var dura = Math.min(FUNDIDO, d / 2), queda = d - au.currentTime;
     if (queda > dura + 12) return;
     var prox = prepararProxima(p);
-    if (prox && hayVolumen && !p.sinMezcla && queda <= dura && queda > .5 && prox.au.readyState >= 2) empezarFundido(p, prox, queda);
+    if (prox && cruzar && hayVolumen && !p.sinMezcla && queda <= dura && queda > .5 && prox.au.readyState >= 2) empezarFundido(p, prox, queda);
   }
 
   function nombrePista(p) {
     var n = buscar(p.id);
-    if (!n) return "";
-    var nombre = p.tg ? (leerJSON(CLAVE_TG_AUDIOS)[p.tg.clave] || {}).nombre : n.audioNombre;
-    return (nombre || "").replace(/\.(mp3|m4a|wav|ogg|oga|opus|flac|aac|webm|mp4)$/i, "") || titulaPista(n);
+    return n ? titulaPista(n) : "";
   }
 
   /* Barrita mini, junto a la barra principal */
@@ -2635,10 +2699,10 @@
   mini.hidden = true;
   mini.setAttribute("role", "region");
   mini.setAttribute("aria-label", "Reproductor");
-  var svgMini = function (d) { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + d + '</svg>'; };
-  var svgLinea = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+  var svgMini = function (d) { return '<svg viewBox="4 4 16 16" fill="currentColor" aria-hidden="true">' + d + '</svg>'; };
+  var svgLinea = function (d, caja) { return '<svg viewBox="' + (caja || "1 1 22 22") + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
   var M_PLAY = svgMini('<path d="M7 4.5v15l12-7.500z"/>'), M_PAUSA = svgMini('<path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/>');
-  mini.innerHTML = '<button type="button" class="mini-tit"></button><div class="mini-botones"></div><div class="mini-linea"><span><i></i></span></div>';
+  mini.innerHTML = '<div class="mini-izq"><button type="button" class="mini-tit"></button></div><div class="mini-botones"></div><div class="mini-linea"><span><i></i></span></div>';
   var miniTit = mini.querySelector(".mini-tit"), miniLinea = mini.querySelector(".mini-linea"), miniLlena = miniLinea.querySelector("i");
   var botonMini = function (clase, texto, dibujo, fn) {
     var b = document.createElement("button");
@@ -2648,25 +2712,116 @@
     mini.querySelector(".mini-botones").appendChild(b);
     return b;
   };
-  botonMini("mini-x", "Cerrar reproductor", svgLinea('<path d="M6 6l12 12M18 6 6 18"/>'), function () { pararTodo(); if (abierta) dibujarBeat(true); });
+  /* Animaciones: rebote al prender, encogida al apagar y despedida al cerrar */
+  var RESORTE = "cubic-bezier(.34, 1.56, .5, 1)";
+  function animarEncendido(b, si) {
+    var d = b.querySelector("svg");
+    if (reducir || !d || !d.animate) return;
+    var giro = b.classList.contains("mini-bucle");
+    d.animate(si
+      ? [{ transform: "scale(.5)" + (giro ? " rotate(-180deg)" : " translateY(-5px)") }, { transform: "none" }]
+      : [{ transform: "none" }, { transform: "scale(.65)" + (giro ? " rotate(-60deg)" : " translateY(3px)"), offset: .4 }, { transform: "none" }],
+      { duration: si ? 520 : 340, easing: si ? RESORTE : "ease-out" });
+    if (si) b.animate([{ boxShadow: "0 0 0 0 rgba(150,150,150,.55)" }, { boxShadow: "0 0 0 9px rgba(150,150,150,0)" }], { duration: 480, easing: "ease-out" });
+  }
+  // Ejecuta el cambio y anima los botones que se prendieron o apagaron
+  function conAnimacion(cambiar) {
+    var botones = [miniBucle, miniAuto], antes = botones.map(function (b) { return b.classList.contains("on"); });
+    cambiar();
+    botones.forEach(function (b, i) { var si = b.classList.contains("on"); if (si !== antes[i]) animarEncendido(b, si); });
+  }
+  var cerrandoMini = false;
+  function cerrarMini() {
+    var p = sonando;
+    if (!p || cerrandoMini) return;
+    var acabar = function () {
+      if (sonando === p) { pararTodo(); if (abierta) dibujarBeat(true); }
+    };
+    if (reducir || !mini.animate) { acabar(); return; }
+    cerrandoMini = true;
+    cortarFundido();
+    p.quiere = false;
+    p.au.pause();
+    var op = { duration: 420, easing: "cubic-bezier(.5, 0, .2, 1)", fill: "forwards" };
+    var anims = [
+      miniX.querySelector("svg").animate([{ transform: "none" }, { transform: "rotate(180deg) scale(.3)" }], op),
+      mini.querySelector(".mini-izq").animate([{ opacity: 1 }, { opacity: 0 }], op),
+      mini.querySelector(".mini-linea span").animate([{ transform: "scaleX(1)", transformOrigin: "left", opacity: 1 }, { transform: "scaleX(0)", transformOrigin: "left", opacity: .4 }], op),
+      mini.animate([{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], op)
+    ];
+    // Los controles se encogen uno tras otro
+    Array.prototype.forEach.call(mini.querySelectorAll(".mini-botones svg"), function (d, i) {
+      anims.push(d.animate([{ transform: "none", opacity: 1 }, { transform: "scale(0)", opacity: 0 }], { duration: 260, delay: i * 35, easing: "ease-in", fill: "forwards" }));
+    });
+    setTimeout(function () {
+      cerrandoMini = false;
+      acabar();
+      anims.forEach(function (a) { a.cancel(); });
+    }, 430);
+  }
+  var miniX = botonMini("mini-x", "Cerrar reproductor", svgLinea('<path d="M6 6l12 12M18 6 6 18"/>', "4 4 16 16"), cerrarMini);
+  mini.querySelector(".mini-izq").insertBefore(miniX, miniTit);
   botonMini("mini-ant", "Audio anterior", svgMini('<path d="M5 5h3v14H5zM20 5v14L9 12z"/>'), function () { saltarPista(-1); });
   var miniPlay = botonMini("mini-play", "Pausar", M_PAUSA, function () { if (sonando) alternarPista(sonando); });
   botonMini("mini-sig", "Audio siguiente", svgMini('<path d="M16 5h3v14h-3zM4 5l11 7-11 7z"/>'), function () { saltarPista(1); });
   var miniBucle = botonMini("mini-bucle", "Repetir en bucle", svgLinea('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'), function () {
     var n = sonando && buscar(sonando.id);
     if (!n) return;
+    conAnimacion(function () {
     sonando.au.loop = !sonando.au.loop;
     n.audioBucle = sonando.au.loop;
+    if (sonando.au.loop) ponerAuto(false);
     guardar();
     avisarPista(sonando);
+    });
   });
-  var miniAuto = botonMini("mini-auto", "Pasar sola a la siguiente nota", svgLinea('<path d="M3 6h12M3 12h8M3 18h8"/><path d="M18 9v11m-3.500-3.500L18 20l3.500-3.500"/>'), function () {
-    autoSig = !autoSig;
-    try { localStorage.setItem(CLAVE_AUTO, autoSig ? "1" : "0"); } catch (e) {}
-    if (!autoSig) { cortarFundido(); soltarProxima(); }
-    pintarMini();
+  var miniAuto = botonMini("mini-auto", "Pasar sola a la siguiente nota", svgLinea('<path d="M3 5h12M3 12h8M3 19h8"/><path d="M18 5v14m-3.500-3.500L18 19l3.500-3.500"/>', "2 2 20 20"), function () {
+    if (!sonando) return;
+    conAnimacion(function () {
+    if (autoSig && !sonando.au.loop) ponerAuto(false);
+    else {
+      var n = buscar(sonando.id);
+      ponerAuto(true);
+      sonando.au.loop = false;
+      if (n && n.audioBucle) { n.audioBucle = false; guardar(); }
+    }
+    avisarPista(sonando);
+    });
   });
   document.body.appendChild(mini);
+  var menuCross = document.createElement("div"), btnCross = document.createElement("button");
+  menuCross.className = "pe-menu menu-cross";
+  menuCross.setAttribute("role", "menu");
+  btnCross.type = "button";
+  btnCross.setAttribute("role", "menuitemcheckbox");
+  btnCross.innerHTML = '<span>Crossfade</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+  btnCross.setAttribute("aria-checked", cruzar ? "true" : "false");
+  menuCross.appendChild(btnCross);
+  document.body.appendChild(menuCross);
+  function cerrarMenuCross() { menuCross.classList.remove("visible"); }
+  btnCross.addEventListener("click", function () {
+    cruzar = !cruzar;
+    try { localStorage.setItem(CLAVE_CROSS, cruzar ? "1" : "0"); } catch (e) {}
+    btnCross.setAttribute("aria-checked", cruzar ? "true" : "false");
+    if (!cruzar) cortarFundido();
+    var marca = btnCross.querySelector("svg");
+    if (reducir || !marca.animate) { cerrarMenuCross(); return; }
+    if (cruzar) marca.animate([{ transform: "scale(0) rotate(-45deg)" }, { transform: "none" }], { duration: 400, easing: RESORTE });
+    else marca.animate([{ transform: "none", visibility: "visible" }, { transform: "scale(0) rotate(45deg)", visibility: "visible" }], { duration: 260, easing: "ease-in" });
+    setTimeout(cerrarMenuCross, 450);
+  });
+  mini.querySelector(".mini-botones").addEventListener("contextmenu", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    menuCross.style.left = Math.max(8, Math.min(e.clientX - 90, window.innerWidth - 190)) + "px";
+    var arriba = document.body.classList.contains("barra-arriba"), r = mini.getBoundingClientRect();
+    menuCross.style.top = (arriba ? r.bottom + 6 : r.top - menuCross.offsetHeight - 6) + "px";
+    menuCross.classList.add("visible");
+  });
+  document.addEventListener("pointerdown", function (e) { if (!menuCross.contains(e.target)) cerrarMenuCross(); }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && menuCross.classList.contains("visible")) { e.stopPropagation(); e.preventDefault(); cerrarMenuCross(); } }, true);
+  window.addEventListener("resize", cerrarMenuCross);
+  window.addEventListener("blur", cerrarMenuCross);
   // Tocar el título regresa a la nota que está sonando y la abre
   miniTit.addEventListener("click", function () {
     var n = sonando && buscar(sonando.id);
@@ -2690,13 +2845,55 @@
   if (window.ResizeObserver) new ResizeObserver(medirBarra).observe($("top"));
   window.addEventListener("resize", medirBarra);
 
+  /* Se esconde solo: aparece completa al acercar el puntero; al cambiar de audio asoma solo el título unos segundos */
+  var ZONA = 18, ocultaT = null, avisaT = null, avisada = null, textoAvisado = "";
+  function mostrarMini(si, espera) {
+    clearTimeout(ocultaT); ocultaT = null;
+    if (si) mini.classList.add("visible");
+    else ocultaT = setTimeout(function () { if (!miniLinea.dataset.arr) mini.classList.remove("visible"); }, espera);
+  }
+  function cercaDeMini(e) {
+    var r = mini.getBoundingClientRect(), arriba = document.body.classList.contains("barra-arriba");
+    return e.clientY >= r.top - (arriba ? 6 : ZONA) && e.clientY <= r.bottom + (arriba ? ZONA : 6);
+  }
+  document.addEventListener("pointermove", function (e) {
+    if (mini.hidden || e.pointerType === "touch") return;
+    if (miniLinea.dataset.arr || menuCross.classList.contains("visible") || (!abierta && cercaDeMini(e))) mostrarMini(true);
+    else if (mini.classList.contains("visible") && !ocultaT) mostrarMini(false, 350);
+  });
+  document.documentElement.addEventListener("pointerleave", function (e) { if (!mini.hidden && e.pointerType !== "touch") mostrarMini(false, 350); });
+  function asomarTitulo(p) {
+    if (avisada === p && textoAvisado === miniTit.textContent) return;
+    avisada = p; textoAvisado = miniTit.textContent;
+    clearTimeout(avisaT);
+    void mini.offsetWidth;   // para que también la primera vez entre con fundido
+    mini.classList.add("avisa");
+    avisaT = setTimeout(function () { mini.classList.remove("avisa"); }, 3500);
+  }
+  function marcarFilas() {
+    var p = sonando, activa = !!p && !p.au.error && !p.au.ended && (!p.au.paused || p.quiere);
+    Array.prototype.forEach.call(document.querySelectorAll("#etqPistas .pe-pista"), function (f) {
+      var si = activa && f.getAttribute("data-id") === p.id, play = f.querySelector(".pe-play");
+      f.classList.toggle("sonando-ya", si);
+      if (play) play.title = si ? "Pausar" : "Reproducir";
+    });
+  }
+  function tocarFila(id) {
+    if (sonando && sonando.id === id) { alternarPista(sonando); pintarMini(); return; }
+    var n = buscar(id), audios = n ? audiosDe(n) : [];
+    if (!audios.length) return;
+    reproducir(crearPista(id, audios[0]));
+  }
   var metaPuesta = "";
   function pintarMini() {
+    marcarFilas();
     var p = sonando;
     mini.hidden = !p;
     document.body.classList.toggle("con-mini", !!p);
     if (!p) {
-      metaPuesta = "";
+      metaPuesta = ""; avisada = null;
+      clearTimeout(avisaT); clearTimeout(ocultaT); ocultaT = null;
+      mini.classList.remove("visible", "avisa");
       if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; }
       return;
     }
@@ -2708,11 +2905,14 @@
       miniPlay.innerHTML = parada ? M_PLAY : M_PAUSA;
       miniPlay.title = parada ? "Reproducir" : "Pausar";
       miniPlay.setAttribute("aria-label", miniPlay.title);
+      var dib = miniPlay.querySelector("svg");
+      if (!reducir && dib.animate) dib.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
     }
-    mini.classList.toggle("parada", parada);
-    miniAuto.classList.toggle("on", autoSig);
-    miniAuto.setAttribute("aria-pressed", autoSig ? "true" : "false");
-    miniAuto.title = autoSig ? "Pasa sola a la siguiente nota (toca para apagar)" : "Se detiene al terminar (toca para pasar a la siguiente)";
+    asomarTitulo(p);
+    var auto = autoSig && !p.au.loop;
+    miniAuto.classList.toggle("on", auto);
+    miniAuto.setAttribute("aria-pressed", auto ? "true" : "false");
+    miniAuto.title = auto ? "Pasa sola a la siguiente nota (toca para apagar)" : "Se detiene al terminar (toca para pasar a la siguiente)";
     miniBucle.classList.toggle("on", p.au.loop);
     miniBucle.setAttribute("aria-pressed", p.au.loop ? "true" : "false");
     miniLlena.style.width = (p.au.duration ? Math.min(100, p.au.currentTime / p.au.duration * 100) : 0) + "%";
@@ -2789,7 +2989,7 @@
         if (p.aviso) tiempo.textContent = p.aviso;
         pintarBucle();
       };
-      bucle.addEventListener("click", function () { au.loop = !au.loop; n.audioBucle = au.loop; guardar(); pintarBucle(); avisarPista(p); });
+      bucle.addEventListener("click", function () { au.loop = !au.loop; n.audioBucle = au.loop; if (au.loop) ponerAuto(false); guardar(); pintarBucle(); avisarPista(p); if (sonando && sonando !== p) pintarMini(); });
       // Arrastrar o tocar la barra para saltar a otro punto
       var salta = function (e) {
         if (p === sonando) cortarFundido();
@@ -5233,25 +5433,28 @@
     lista.forEach(function (n, i) {
       var f = document.createElement("button");
       f.type = "button";
-      f.className = "pe-pista" + (n.archivada && !todasArchivadas ? " atenuada" : "");
+      f.className = "pe-pista" + (n.archivada && !todasArchivadas ? " atenuada" : "") + (audiosDe(n).length ? " con-audio" : "");
       f.setAttribute("data-id", n.id);
       var num = document.createElement("span"), play = document.createElement("span"), nom = document.createElement("span");
       num.className = "pe-num";
       num.textContent = i + 1;
       play.className = "pe-play";
-      play.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
+      play.innerHTML = '<svg class="i-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>' +
+        '<svg class="i-pausa" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
       nom.className = "pe-pista-tit";
       pintar(nom, titulaPista(n), null);
       f.appendChild(num); f.appendChild(play); f.appendChild(nom);
       var extras = extrasDe(n, t, f, tiene);
       if (extras.firstChild) f.appendChild(extras);
       // "Reproducir" = abrir la nota en pantalla completa para editarla
-      f.addEventListener("click", function () {
+      f.addEventListener("click", function (e) {
         if (Date.now() - finArrastre < 400) return;   // acaba de soltar una fila arrastrada
+        if (e.target.closest(".pe-play") && f.classList.contains("con-audio")) { tocarFila(n.id); return; }
         abrir(n.id, f);
       });
       albumLista.appendChild(f);
     });
+    marcarFilas();
   }
   /* Texto a la izquierda e icono a la derecha, igual que en el menú del editor */
   var ICONOS_MENU = {
@@ -5339,7 +5542,7 @@
   albumLista.addEventListener("pointerdown", function (e) {
     if (e.button !== 0 || e.isPrimary === false || arrP || abierta || ocupado || arr) return;
     var fila = e.target.closest(".pe-pista");
-    if (!fila || albumLista.children.length < 2) return;
+    if (!fila || albumLista.children.length < 2 || e.target.closest(".pe-play")) return;
     arrP = { fila: fila, id: fila.getAttribute("data-id"), x0: e.clientX, y0: e.clientY, py: e.clientY,
              pid: e.pointerId, armado: false, moviendo: false, aterrizando: false };
     arrP.timer = setTimeout(function () {
@@ -5987,6 +6190,57 @@
     cuerpo.innerHTML = re ? paso.despues : paso.antes;
     actualizar(); revisarVacio(); verFlechas();
   });
+
+  /* ---- Botones deshacer / rehacer: solo en el teléfono (reemplazan a Ctrl+Z y Ctrl+Y) ----
+     Con la nota abierta deshacen lo escrito; fuera de ella, las acciones de la app (borrar, duplicar, colores, mover…). */
+  var cajaDH = document.createElement("div");
+  cajaDH.className = "dh";
+  function botonDH(texto, dibujo, re) {
+    var b = document.createElement("button");
+    b.type = "button"; b.title = texto; b.setAttribute("aria-label", texto);
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + dibujo + '</svg>';
+    // Sin robar el foco, para que el teclado no se cierre
+    ["pointerdown", "mousedown"].forEach(function (ev) { b.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); }); });
+    b.addEventListener("click", function (e) { e.stopPropagation(); hacerDH(re); });
+    cajaDH.appendChild(b);
+    return b;
+  }
+  var btnAtras = botonDH("Deshacer", '<path d="M19 12H5M11 6l-6 6 6 6"/>', false);
+  var btnAdelante = botonDH("Rehacer", '<path d="M5 12h14M13 6l6 6-6 6"/>', true);
+  document.body.appendChild(cajaDH);
+  function hacerDH(re) {
+    if (abierta) {
+      if (lectura) return;
+      var de = re ? pilaDivRe : pilaDiv, a = re ? pilaDiv : pilaDivRe, paso = de[de.length - 1];
+      if (paso && htmlDiv() === (re ? paso.antes : paso.despues)) {   // lo último fue una división
+        de.pop(); a.push(paso);
+        hrAncla = null; ancla.classList.remove("visible");
+        cuerpo.innerHTML = re ? paso.despues : paso.antes;
+        actualizar(); revisarVacio(); verFlechas();
+      } else document.execCommand(re ? "redo" : "undo");
+      return;
+    }
+    if (ocupado || arr) return;
+    cerrarMenu();
+    if (re) recorrer(rehechos, historial, "adelante");
+    else recorrer(historial, rehechos, "atras");
+  }
+  function pintarDH() {
+    if (!cajaDH) return;
+    cajaDH.classList.toggle("hay", historial.length + rehechos.length > 0);
+    cajaDH.classList.toggle("sin-atras", !historial.length);
+    cajaDH.classList.toggle("sin-adelante", !rehechos.length);
+  }
+  // Con el teclado abierto, los botones suben para quedar encima de él
+  if (window.visualViewport) {
+    var subirDH = function () {
+      var v = window.visualViewport;
+      cajaDH.style.setProperty("--teclado", Math.max(0, window.innerHeight - v.height - v.offsetTop) + "px");
+    };
+    window.visualViewport.addEventListener("resize", subirDH);
+    window.visualViewport.addEventListener("scroll", subirDH);
+  }
+  pintarDH();
 
   function verMenuDiv(x, y, borrar) {
     btnDiv.hidden = borrar; btnBorrarDiv.hidden = !borrar; filaEstilo.hidden = !borrar;
