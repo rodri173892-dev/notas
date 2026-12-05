@@ -1064,6 +1064,42 @@
   body.busca-abierta .busca-cambiar, body.busca-arrastrando .busca-cambiar { display: none !important; }
   .busca-cambiar:hover, .busca-cambiar:focus-visible { width: 36px; color: var(--texto); outline: none; }
   .busca-cambiar svg { flex: none; width: 20px; height: 20px; }
+  /* ---- Selección múltiple ---- */
+  .hoja.abierta ~ #menu #menuSelWrap { display: none; }
+  .msel-barra { position: fixed; z-index: 44; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); display: none; align-items: center; gap: 6px; max-width: calc(100vw - 16px); padding: 6px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,.84); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(0,0,0,.1); box-shadow: 0 8px 28px rgba(0,0,0,.25); transform: translateX(-50%); }
+  body.oscuro .msel-barra { background: rgba(38,38,38,.86); border-color: rgba(255,255,255,.1); }
+  body.barra-arriba .msel-barra { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  body.msel-on .msel-barra { display: flex; animation: msel-sube .22s var(--curva); }
+  @keyframes msel-sube { from { opacity: 0; transform: translate(-50%, 12px); } }
+  .msel-cuenta { flex: none; min-width: 30px; height: 30px; padding: 0 9px; box-sizing: border-box; display: grid; place-items: center; border-radius: 999px; background: var(--texto); color: var(--superficie); font-size: .85rem; font-weight: 600; }
+  .msel-btn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(128,128,128,.14); color: var(--texto); cursor: pointer; transition: background .15s, transform .1s, opacity .15s; }
+  .msel-btn:hover { background: rgba(128,128,128,.28); }
+  .msel-btn:active { transform: scale(.92); }
+  .msel-btn:focus-visible { outline: 2px solid rgba(128,128,128,.7); outline-offset: 1px; }
+  .msel-btn:disabled { opacity: .35; pointer-events: none; }
+  .msel-btn.peligro { color: #ff3b30; }
+  .msel-btn svg { width: 18px; height: 18px; }
+  body.msel-muro .msel-btn.solo-album { display: none; }
+  .msel-marca { position: absolute; z-index: 3; display: none; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid rgba(128,128,128,.75); border-radius: 50%; background: var(--superficie); color: var(--superficie); place-items: center; pointer-events: none; transition: background .15s, border-color .15s; }
+  .msel-marca svg { width: 12px; height: 12px; opacity: 0; transition: opacity .15s; }
+  body.msel-on .msel-marca { display: grid; }
+  .msel-sel > .msel-marca { background: var(--texto); border-color: var(--texto); }
+  .msel-sel > .msel-marca svg { opacity: 1; }
+  .nota > .msel-marca { top: 10px; left: 10px; }
+  body.msel-on .nota { padding-left: 42px; }
+  .nota.msel-sel { outline: 2px solid var(--texto); outline-offset: 1px; }
+  .pe-pista > .msel-marca { position: relative; grid-column: 1; grid-row: 1; justify-self: center; }
+  body.msel-on .pe-pista .pe-num, body.msel-on .pe-pista .pe-play { display: none; }
+  .pe-pista.msel-sel { background: rgba(128,128,128,.14); }
+  .msel-pop { position: fixed; z-index: 46; display: none; box-sizing: border-box; max-width: min(320px, calc(100vw - 16px)); padding: 8px; border-radius: 18px; background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(0,0,0,.1); box-shadow: 0 8px 28px rgba(0,0,0,.25); }
+  body.oscuro .msel-pop { background: rgba(38,38,38,.92); border-color: rgba(255,255,255,.1); }
+  .msel-pop.visible { display: block; animation: msel-pop .16s var(--curva); }
+  .msel-pop.confirma.visible { display: flex; gap: 6px; padding: 5px; border-radius: 999px; }
+  @keyframes msel-pop { from { opacity: 0; transform: translateY(6px); } }
+  .msel-input { box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 7px 12px; border: 1px solid var(--borde); border-radius: 999px; background: var(--fondo); color: var(--texto); font: inherit; font-size: .88rem; outline: none; }
+  .msel-pop .etq-lista { margin-top: 0; max-height: 34vh; }
+  .etq.parcial { border-style: dashed; border-color: #222; }
+  body.oscuro .etq.parcial { border-color: #ececec; }
   .hoja.atras { z-index: 9; }
   .hoja-lado.atras { z-index: 9; cursor: pointer; }
   .hoja-lado.movil .lado-swap { display: none; }
@@ -1321,6 +1357,13 @@
     <div class="menu-etiqueta">Audio</div>
     <div class="audio-fila" id="audioFila"></div>
   </div></div>
+  <div id="menuSelWrap">
+    <div class="menu-sep" role="separator"></div>
+    <button type="button" class="menu-item" id="menuSeleccionar" role="menuitem">
+      <span>Seleccionar</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>
+    </button>
+  </div>
 </div>
 
 <!-- NUBE: estado de sincronización -->
@@ -5256,8 +5299,10 @@
         suyas.forEach(function (r) { buscaLista.appendChild(filaBusca(r)); });
       };
       // Una nota con varias etiquetas aparece en cada una de ellas
-      todasEtiquetas().forEach(function (t) { grupo(t, res.filter(function (r) { return etiquetasDe(r.n).indexOf(t) >= 0; }), t); });
+      // Las notas ocultas de un álbum no cuentan en ese álbum; si lo están en todos los suyos van a un grupo aparte para no perderlas
+      todasEtiquetas().forEach(function (t) { grupo(t, res.filter(function (r) { return etiquetasDe(r.n).indexOf(t) >= 0 && !ocultaEnAlbum(r.n, t); }), t); });
       grupo("Sin etiqueta", res.filter(function (r) { return !etiquetasDe(r.n).length; }));
+      grupo("Ocultas", res.filter(function (r) { var e = etiquetasDe(r.n); return e.length && e.every(function (t) { return ocultaEnAlbum(r.n, t); }); }));
     } else res.forEach(function (r) { buscaLista.appendChild(filaBusca(r)); });
     var nf = filtrosActivos();
     buscaFiltrarEl.textContent = nf ? "Filtrar · " + nf : "Filtrar";
@@ -6037,7 +6082,7 @@
   }
   function tarjetaEtiqueta(t, forma) {
     var conArte = forma !== "pildora";   // circular y cuadrada pueden llevar foto y abren su playlist
-    var usos = notas.filter(function (n) { return etiquetasDe(n).indexOf(t) >= 0; }).length;
+    var usos = notas.filter(function (n) { return etiquetasDe(n).indexOf(t) >= 0 && !ocultaEnAlbum(n, t); }).length;   // las ocultas de este álbum no suman
     var b = document.createElement("button");
     b.type = "button";
     b.className = "pe " + (forma === "pildora" ? "pe-pildora" : "pe-disco" + (forma === "cuadrado" ? " pe-cuadro" : ""));
@@ -6272,6 +6317,7 @@
     ajustar: '<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',
     ocultar: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
     mostrar: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    seleccionar: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
     quitar: '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>'
   };
   function vestirOpcion(boton, texto, icono) {
@@ -6325,6 +6371,7 @@
       guardar();
       dibujarAlbum();
     });
+    opcion("Seleccionar", "seleccionar", function () { entrarSeleccion("album", id); });
     menuPista.style.left = Math.max(8, Math.min(x, window.innerWidth - 190)) + "px";
     menuPista.style.top = Math.max(8, Math.min(y, window.innerHeight - menuPista.offsetHeight - 8)) + "px";
     menuPista.classList.add("visible");
@@ -7373,6 +7420,7 @@
     if (confAbierta()) { e.stopPropagation(); e.preventDefault(); cerrarConf(); return; }
     if (cfgAbierta()) { e.stopPropagation(); e.preventDefault(); cerrarCfg(); return; }
     if (menuOp.classList.contains("visible")) { e.stopPropagation(); e.preventDefault(); cerrarMenuOp(); return; }
+    if (msel.on) { e.stopPropagation(); e.preventDefault(); if (mselPop.classList.contains("visible")) cerrarPopSel(); else salirSeleccion(); return; }   // selección múltiple: Esc la cierra
     var libre = !abierta && !menuVisible && !(arr && arr.moviendo) && !(arrP && arrP.moviendo)
       && !buscaAbierta()
       && !cajon.classList.contains("abierto")   // con el archivo abierto, Esc lo cierra primero
@@ -7387,6 +7435,7 @@
     if (confAbierta()) { cerrarConf(); return true; }
     if (cfgAbierta()) { cerrarCfg(); return true; }
     if (menuOp.classList.contains("visible")) { cerrarMenuOp(); return true; }
+    if (msel.on) { if (mselPop.classList.contains("visible")) cerrarPopSel(); else salirSeleccion(); return true; }   // "atrás" termina la selección
     if (arr && arr.moviendo) { soltarArrastre(true); return true; }
     if (arrP && arrP.moviendo) { soltarP(true); return true; }
     if (menuDiv.classList.contains("visible")) { cerrarMenuDiv(); return true; }
@@ -7655,6 +7704,318 @@
     pintarNube();
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
   }
+
+  /* ============ Selección múltiple ============
+     Se entra desde el menú de una nota del muro o de una fila del álbum ("Seleccionar"). Tocar elige o quita; la barra de abajo
+     aplica el cambio a todas de un solo movimiento (y Ctrl+Z lo deshace de una vez). */
+  var msel = { on: false, donde: "", ids: [] };
+  var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+  function icoSel(trazo) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + trazo + '</svg>'; }
+  var ICO_TAG = '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>';
+
+  var mselBarra = document.createElement("div");
+  mselBarra.className = "msel-barra";
+  mselBarra.setAttribute("role", "toolbar");
+  mselBarra.setAttribute("aria-label", "Selección");
+  mselBarra.innerHTML = '<span class="msel-cuenta" aria-live="polite">0</span>' +
+    '<button type="button" class="msel-btn" data-acc="todas" title="Seleccionar todas" aria-label="Seleccionar todas">' + icoSel(ICONOS_MENU.seleccionar) + '</button>' +
+    '<button type="button" class="msel-btn" data-acc="archivar" title="Archivar" aria-label="Archivar">' + icoSel(ICONOS_MENU.archivar) + '</button>' +
+    '<button type="button" class="msel-btn" data-acc="etq" title="Etiquetas" aria-label="Etiquetas">' + icoSel(ICO_TAG) + '</button>' +
+    '<button type="button" class="msel-btn solo-album" data-acc="ocultar" title="Ocultar" aria-label="Ocultar">' + icoSel(ICONOS_MENU.ocultar) + '</button>' +
+    '<button type="button" class="msel-btn peligro" data-acc="borrar" title="Borrar" aria-label="Borrar">' + icoSel(ICONOS_MENU.quitar) + '</button>' +
+    '<button type="button" class="msel-btn" data-acc="salir" title="Terminar selección" aria-label="Terminar selección">' + icoSel('<path d="M6 6l12 12M18 6L6 18"/>') + '</button>';
+  document.body.appendChild(mselBarra);
+  var mselCuenta = mselBarra.querySelector(".msel-cuenta");
+  function bSel(acc) { return mselBarra.querySelector('[data-acc="' + acc + '"]'); }
+
+  var mselPop = document.createElement("div");
+  mselPop.className = "msel-pop";
+  document.body.appendChild(mselPop);
+  var popModo = "";
+  function cerrarPopSel() { mselPop.classList.remove("visible", "confirma"); mselPop.textContent = ""; popModo = ""; }
+  function colocarPop(ancla) {
+    var r = ancla.getBoundingClientRect(), w = mselPop.offsetWidth, h = mselPop.offsetHeight;
+    mselPop.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8)) + "px";
+    var arriba = r.top - h - 10;
+    mselPop.style.top = (arriba >= 8 ? arriba : Math.min(r.bottom + 10, window.innerHeight - h - 8)) + "px";
+  }
+
+  function elementosSel() {
+    var album = msel.donde === "album";
+    return Array.prototype.slice.call((album ? albumLista : muro).querySelectorAll(album ? ".pe-pista[data-id]" : ".nota[data-id]"))
+      .filter(function (el) { return !el.classList.contains("copia-archivo"); });
+  }
+  function notasSel() {   // solo las que siguen a la vista (si un filtro quitó alguna, no se toca)
+    var aqui = {};
+    elementosSel().forEach(function (el) { aqui[el.getAttribute("data-id")] = true; });
+    return msel.ids.filter(function (id) { return aqui[id]; }).map(buscar).filter(Boolean);
+  }
+  function actualizarBarraSel() {
+    if (!msel.on) return;
+    var l = notasSel(), c = l.length, album = msel.donde === "album";
+    mselCuenta.textContent = c;
+    mselCuenta.title = c + (c === 1 ? " seleccionada" : " seleccionadas");
+    var todas = c > 0 && c === elementosSel().length;
+    bSel("todas").title = bSel("todas").ariaLabel = todas ? "Quitar selección" : "Seleccionar todas";
+    var arch = c > 0 && l.every(function (n) { return n.archivada; });
+    bSel("archivar").title = bSel("archivar").ariaLabel = arch ? "Desarchivar" : "Archivar";
+    var bo = bSel("ocultar");
+    if (album) {
+      var oc = c > 0 && l.every(function (n) { return ocultaEnAlbum(n, enAlbum); });
+      bo.title = bo.ariaLabel = oc ? "Mostrar" : "Ocultar";
+      var sv = bo.querySelector("svg"), nuevo = icoSel(oc ? ICONOS_MENU.mostrar : ICONOS_MENU.ocultar);
+      if (bo.getAttribute("data-ico") !== (oc ? "m" : "o")) { bo.innerHTML = nuevo; bo.setAttribute("data-ico", oc ? "m" : "o"); }
+    }
+    ["archivar", "etq", "ocultar", "borrar"].forEach(function (a) { bSel(a).disabled = c === 0; });
+  }
+  function pintarSeleccion() {
+    [[muro, ".nota[data-id]", false], [albumLista, ".pe-pista[data-id]", true]].forEach(function (par) {
+      var activo = msel.on && (par[2] === (msel.donde === "album"));
+      Array.prototype.forEach.call(par[0].querySelectorAll(par[1]), function (el) {
+        if (el.classList.contains("copia-archivo")) return;
+        var marca = el.querySelector(":scope > .msel-marca");
+        if (activo && !marca) {
+          marca = document.createElement("i");
+          marca.className = "msel-marca";
+          marca.setAttribute("aria-hidden", "true");
+          marca.innerHTML = CHECK_SVG;
+          el.appendChild(marca);
+        } else if (!activo && marca) marca.remove();
+        el.classList.toggle("msel-sel", activo && msel.ids.indexOf(el.getAttribute("data-id")) >= 0);
+      });
+    });
+    actualizarBarraSel();
+  }
+  var mselProg = false;
+  function programarSel() {
+    if (mselProg || (!msel.on && !document.querySelector(".msel-marca"))) return;
+    mselProg = true;
+    requestAnimationFrame(function () { mselProg = false; pintarSeleccion(); });
+  }
+  [muro, albumLista].forEach(function (cont) { new MutationObserver(programarSel).observe(cont, { childList: true, subtree: true }); });
+
+  function entrarSeleccion(donde, id) {
+    if (abierta) return;
+    cerrarPopSel();
+    msel.on = true; msel.donde = donde; msel.ids = id ? [id] : [];
+    document.body.classList.add("msel-on", donde === "album" ? "msel-album" : "msel-muro");
+    document.body.classList.remove(donde === "album" ? "msel-muro" : "msel-album");
+    pintarSeleccion();
+  }
+  function salirSeleccion() {
+    if (!msel.on) return;
+    msel.on = false; msel.ids = [];
+    cerrarPopSel();
+    document.body.classList.remove("msel-on", "msel-album", "msel-muro");
+    pintarSeleccion();
+  }
+  function alternarSel(id) {
+    var i = msel.ids.indexOf(id);
+    if (i >= 0) msel.ids.splice(i, 1); else msel.ids.push(id);
+    pintarSeleccion();
+  }
+  $("menuSeleccionar").addEventListener("click", function () {
+    var id = menuId;
+    cerrarMenu();
+    if (id) entrarSeleccion("muro", id);
+  });
+
+  // Mientras se selecciona: tocar elige o quita, no abre la nota ni arrastra; el clic derecho también elige
+  [[muro, ".nota", "muro"], [albumLista, ".pe-pista", "album"]].forEach(function (par) {
+    var cont = par[0];
+    function activo() { return msel.on && msel.donde === par[2]; }
+    cont.addEventListener("pointerdown", function (e) { if (activo()) e.stopPropagation(); }, true);
+    ["click", "contextmenu"].forEach(function (tipo) {
+      cont.addEventListener(tipo, function (e) {
+        if (!activo()) return;
+        e.preventDefault(); e.stopPropagation();
+        var c = e.target.closest(par[1]);
+        if (c && c.hasAttribute("data-id") && !c.classList.contains("copia-archivo")) alternarSel(c.getAttribute("data-id"));
+      }, true);
+    });
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!mselPop.classList.contains("visible") || mselPop.contains(e.target) || e.target.closest(".msel-barra")) return;
+    cerrarPopSel();
+  }, true);
+  window.addEventListener("resize", cerrarPopSel);
+
+  function refrescarTrasSel() {
+    dibujar(null, false, (consulta || verArch || modoArch) && !enArchivo && !enEtq, true);
+    if (enAlbum) dibujarAlbum();
+  }
+  function selTodas() {
+    var ids = elementosSel().map(function (el) { return el.getAttribute("data-id"); });
+    var todas = ids.length > 0 && ids.every(function (id) { return msel.ids.indexOf(id) >= 0; });
+    msel.ids = todas ? [] : ids;
+    pintarSeleccion();
+  }
+  function selArchivar() {
+    var l = notasSel();
+    if (!l.length) return;
+    var valor = !l.every(function (n) { return n.archivada; });
+    var cambios = l.filter(function (n) { return !!n.archivada !== valor; }).map(function (n) { return n.id; });
+    function poner(v) { return function () { cambios.forEach(function (id) { var x = buscar(id); if (!x) return; if (v) x.archivada = true; else delete x.archivada; }); }; }
+    poner(valor)();
+    recordar(poner(!valor), poner(valor));
+    guardar();
+    salirSeleccion();
+    refrescarTrasSel();
+  }
+  function selOcultar() {
+    var t = enAlbum, l = notasSel();
+    if (!t || !l.length) return;
+    var valor = !l.every(function (n) { return ocultaEnAlbum(n, t); });
+    var cambios = l.filter(function (n) { return ocultaEnAlbum(n, t) !== valor; }).map(function (n) { return n.id; });
+    function poner(v) {
+      return function () {
+        cambios.forEach(function (id) {
+          var x = buscar(id);
+          if (!x) return;
+          var a = Array.isArray(x.ocultaEn) ? x.ocultaEn.filter(function (e) { return e !== t; }) : [];
+          if (v) a.push(t);
+          if (a.length) x.ocultaEn = a; else delete x.ocultaEn;
+        });
+      };
+    }
+    poner(valor)();
+    recordar(poner(!valor), poner(valor));
+    guardar();
+    salirSeleccion();
+    dibujarAlbum();
+  }
+  function selBorrar() {
+    var l = notasSel();
+    if (!l.length) return;
+    var quitadas = l.map(function (n) { return { n: n, pos: notas.indexOf(n) }; }).filter(function (x) { return x.pos >= 0; })
+      .sort(function (a, b) { return a.pos - b.pos; });
+    quitadas.slice().reverse().forEach(function (x) { notas.splice(notas.indexOf(x.n), 1); });
+    recordar(function () {
+      quitadas.forEach(function (x) { notas.splice(Math.min(x.pos, notas.length), 0, x.n); });
+    }, function () {
+      var algo = false;
+      quitadas.forEach(function (x) { var i = notas.indexOf(x.n); if (i >= 0) { notas.splice(i, 1); algo = true; } });
+      if (!algo) return false;
+    });
+    guardar();
+    salirSeleccion();
+    refrescarTrasSel();
+  }
+  function popBorrar(ancla) {
+    var c = notasSel().length;
+    mselPop.textContent = "";
+    mselPop.classList.add("confirma");
+    function bolita(clase, etiqueta, trazo, fn) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "busca-conf " + clase;
+      b.setAttribute("aria-label", etiqueta); b.title = etiqueta;
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + trazo + '"/></svg>';
+      b.addEventListener("click", fn);
+      mselPop.appendChild(b);
+      return b;
+    }
+    var si = bolita("si", "Borrar " + c + (c === 1 ? " nota" : " notas"), "M5 12.5l4.5 4.5L19 7", function () { cerrarPopSel(); selBorrar(); });
+    bolita("no", "Cancelar", "M6 6l12 12M18 6L6 18", cerrarPopSel);
+    popModo = "borrar";
+    mselPop.classList.add("visible");
+    colocarPop(ancla);
+    si.focus({ preventScroll: true });
+  }
+  function cambiarEtqSel(t) {
+    var l = notasSel();
+    if (!l.length) return;
+    var todosLaTienen = l.every(function (n) { return etiquetasDe(n).indexOf(t) >= 0; });
+    var esNueva = todasEtiquetas().indexOf(t) < 0;
+    var antes = {}, despues = {};
+    l.forEach(function (n) {
+      var a = etiquetasDe(n).slice(), d = a.slice(), i = d.indexOf(t);
+      if (todosLaTienen) { if (i >= 0) d.splice(i, 1); } else if (i < 0) d.push(t);
+      antes[n.id] = a; despues[n.id] = d;
+    });
+    function poner(mapa) {
+      return function () {
+        Object.keys(mapa).forEach(function (id) {
+          var x = buscar(id);
+          if (!x) return;
+          if (mapa[id].length) x.etiquetas = mapa[id].slice(); else delete x.etiquetas;
+        });
+      };
+    }
+    if (esNueva && !todosLaTienen) { formas[t] = formaNueva; guardarFormas(); }
+    poner(despues)();
+    recordar(poner(antes), poner(despues));
+    guardar();
+    revisarSinEtq();
+    refrescarTrasSel();
+    if (popModo === "etq") dibujarPopEtq();
+    actualizarBarraSel();
+  }
+  var popEtqIn = null, popEtqLista = null;
+  function dibujarPopEtq() {
+    if (!popEtqLista) return;
+    var l = notasSel(), escrito = limpiarNombre(popEtqIn.value), q = escrito.toLowerCase(), todas = todasEtiquetas();
+    popEtqLista.textContent = "";
+    todas.filter(function (t) { return t.toLowerCase().indexOf(q) >= 0; }).forEach(function (t) {
+      var tiene = l.filter(function (n) { return etiquetasDe(n).indexOf(t) >= 0; }).length;
+      var b = chipEtiqueta(t);
+      if (l.length && tiene === l.length) b.classList.add("activa"); else if (tiene) b.classList.add("parcial");
+      b.addEventListener("click", function () { cambiarEtqSel(t); });
+      popEtqLista.appendChild(b);
+    });
+    if (q && !todas.some(function (t) { return t.toLowerCase() === q; })) {
+      var nueva = chipEtiqueta(escrito);
+      nueva.classList.add("crear");
+      nueva.textContent = "+ " + escrito;
+      nueva.addEventListener("click", function () { popEtqIn.value = ""; cambiarEtqSel(escrito); });
+      popEtqLista.appendChild(nueva);
+    }
+    colocarPop(bSel("etq"));
+  }
+  function popEtiquetas(ancla) {
+    mselPop.textContent = "";
+    mselPop.classList.remove("confirma");
+    popEtqIn = document.createElement("input");
+    popEtqIn.type = "text"; popEtqIn.className = "msel-input"; popEtqIn.maxLength = 24;
+    popEtqIn.placeholder = "Escribir o buscar etiqueta";
+    popEtqIn.setAttribute("aria-label", "Etiqueta para las notas elegidas");
+    popEtqLista = document.createElement("div");
+    popEtqLista.className = "etq-lista";
+    mselPop.appendChild(popEtqIn); mselPop.appendChild(popEtqLista);
+    popEtqIn.addEventListener("input", dibujarPopEtq);
+    popEtqIn.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      var v = limpiarNombre(popEtqIn.value);
+      if (!v) return;
+      var t = todasEtiquetas().filter(function (x) { return x.toLowerCase() === v.toLowerCase(); })[0] || v;
+      popEtqIn.value = "";
+      cambiarEtqSel(t);
+    });
+    popModo = "etq";
+    mselPop.classList.add("visible");
+    dibujarPopEtq();
+    if (matchMedia("(pointer: fine)").matches) popEtqIn.focus({ preventScroll: true });
+  }
+  mselBarra.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-acc]");
+    if (!b || b.disabled) return;
+    var acc = b.getAttribute("data-acc");
+    if ((acc === "borrar" || acc === "etq") && popModo === (acc === "borrar" ? "borrar" : "etq")) { cerrarPopSel(); return; }
+    cerrarPopSel();
+    if (acc === "todas") selTodas();
+    else if (acc === "archivar") selArchivar();
+    else if (acc === "etq") popEtiquetas(b);
+    else if (acc === "ocultar") selOcultar();
+    else if (acc === "borrar") popBorrar(b);
+    else if (acc === "salir") salirSeleccion();
+  });
+  // Al cambiar de pantalla o abrir una nota, la selección termina
+  var _cerrarAlbum = cerrarAlbum; cerrarAlbum = function () { salirSeleccion(); return _cerrarAlbum.apply(this, arguments); };
+  var _abrirAlbum = abrirAlbum; abrirAlbum = function () { salirSeleccion(); return _abrirAlbum.apply(this, arguments); };
+  var _cambiarVista = cambiarVista; cambiarVista = function () { salirSeleccion(); return _cambiarVista.apply(this, arguments); };
+  var _abrirEtq = abrirEtq; abrirEtq = function () { salirSeleccion(); return _abrirEtq.apply(this, arguments); };
+  var _cerrarEtq = cerrarEtq; cerrarEtq = function () { salirSeleccion(); return _cerrarEtq.apply(this, arguments); };
+  var _abrirNota = abrir; abrir = function () { salirSeleccion(); return _abrirNota.apply(this, arguments); };
 
   cargar();
   cargarEmojis();
