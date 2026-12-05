@@ -1054,6 +1054,16 @@
   .hoja-lado.vacio .lado-acciones, .hoja-lado.vacio .lado-cuerpo { visibility: hidden; }
   /* Teléfono: las dos notas son dos cartas apiladas; la de atrás asoma por arriba y se cambia deslizando */
   .hoja.dos, .hoja-lado.movil { touch-action: pan-y; }
+  /* Lo que tiene scroll propio (el texto de la nota) ignora el touch-action del padre y el navegador se quedaba con el gesto
+     horizontal: se lo damos a todo lo de adentro, con especificidad 0 para no pisar sliders ni carruseles */
+  :where(.hoja.dos, .hoja-lado.movil) :where(*) { touch-action: pan-y; }
+  .hoja.dos .reel, .hoja-lado.movil .reel { touch-action: pan-x pan-y; }
+  /* Botón para cambiar de carta, debajo de la lupa (solo teléfono con dos notas) */
+  .busca-cambiar { position: fixed; z-index: 42; top: calc(50% + 36px); right: 0; width: 30px; height: 46px; margin: 0; padding: 0 0 0 4px; box-sizing: border-box; display: none; align-items: center; justify-content: flex-start; border: 1px solid var(--borde); border-right: 0; border-radius: 23px 0 0 23px; background: var(--superficie); color: var(--texto-suave); box-shadow: -3px 2px 14px rgba(0,0,0,.18); cursor: pointer; transition: width .2s, color .2s; }
+  .hoja.abierta ~ .busca-cambiar.visible { display: flex; }
+  body.busca-abierta .busca-cambiar, body.busca-arrastrando .busca-cambiar { display: none !important; }
+  .busca-cambiar:hover, .busca-cambiar:focus-visible { width: 36px; color: var(--texto); outline: none; }
+  .busca-cambiar svg { flex: none; width: 20px; height: 20px; }
   .hoja.atras { z-index: 9; }
   .hoja-lado.atras { z-index: 9; cursor: pointer; }
   .hoja-lado.movil .lado-swap { display: none; }
@@ -2360,6 +2370,7 @@
     hoja.classList.toggle("dos", dos);
     hoja.classList.toggle("atras", dos && !ladoZona && !!ladoFrente);
     if (ladoEl) { ladoEl.classList.toggle("movil", tel); ladoEl.classList.toggle("atras", dos && !ladoZona && !ladoFrente); }
+    if (buscaCambiar) buscaCambiar.classList.toggle("visible", dos && !ladoZona);
     return g.main;
   }
 
@@ -5147,6 +5158,8 @@
     ["doble", "Dos columnas", "El cajón se ensancha"],
     ["etiqueta", "Por etiqueta", "Agrupadas por álbum"]
   ];
+  // En el teléfono no hay doble fila: se ve como lista (la preferencia guardada no se toca, por si se abre en pantalla ancha)
+  function distEfectiva() { return (buscaDistr === "doble" && window.innerWidth < 760) ? "lista" : buscaDistr; }
   try {
     var guardada = localStorage.getItem(CLAVE_DISTR);
     if (DISTRIBUCIONES.some(function (d) { return d[0] === guardada; })) buscaDistr = guardada;
@@ -5219,8 +5232,8 @@
       notas.forEach(function (n, i) { if (pasaFiltro(n)) res.push({ n: n, i: i }); });
       res = res.filter(function (r) { return !r.n.archivada; }).concat(res.filter(function (r) { return r.n.archivada; }));
     }
-    busca.classList.toggle("ancho", buscaDistr === "doble");
-    buscaLista.className = "busca-lista d-" + buscaDistr;
+    busca.classList.toggle("ancho", distEfectiva() === "doble");
+    buscaLista.className = "busca-lista d-" + distEfectiva();
     buscaLista.textContent = "";
     if (!res.length) {
       var v = document.createElement("p");
@@ -5265,11 +5278,11 @@
     var cab = document.createElement("div");
     cab.className = "busca-menu-cab"; cab.textContent = "Distribución";
     buscaMenu.appendChild(cab);
-    DISTRIBUCIONES.forEach(function (d) {
+    DISTRIBUCIONES.filter(function (d) { return !(d[0] === "doble" && window.innerWidth < 760); }).forEach(function (d) {
       var op = document.createElement("button");
       op.type = "button"; op.className = "busca-menu-op";
       op.setAttribute("role", "menuitemradio");
-      op.setAttribute("aria-checked", String(d[0] === buscaDistr));
+      op.setAttribute("aria-checked", String(d[0] === distEfectiva()));
       op.innerHTML = '<span><strong></strong><small></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
       op.querySelector("strong").textContent = d[1];
       op.querySelector("small").textContent = d[2];
@@ -5384,7 +5397,7 @@
   });
 
   /* ---- Cajón junto a una nota abierta: la nota se corre a la izquierda ---- */
-  function buscaAncho() { var d = buscaDistr === "doble"; return Math.round(Math.min(d ? 660 : 340, window.innerWidth * (d ? .96 : .88))); }
+  function buscaAncho() { var d = distEfectiva() === "doble"; return Math.round(Math.min(d ? 660 : 340, window.innerWidth * (d ? .96 : .88))); }
   function reacomodar() {
     if (!abierta) return;
     poner(pantalla());
@@ -5446,6 +5459,13 @@
   var refCerrar = $("cerrar");   // la pestaña y la segunda nota van después del botón de cerrar (que debe quedar pegado a la nota)
   refCerrar.parentNode.insertBefore(buscaPestana, refCerrar.nextSibling);
   refCerrar.parentNode.insertBefore(ladoEl, buscaPestana.nextSibling);
+  // Teléfono con dos notas: botón bajo la lupa que pasa a la otra carta (respaldo del deslizamiento)
+  var buscaCambiar = document.createElement("button");
+  buscaCambiar.type = "button"; buscaCambiar.className = "busca-cambiar";
+  buscaCambiar.title = "Cambiar de nota"; buscaCambiar.setAttribute("aria-label", "Cambiar de nota");
+  buscaCambiar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8"/></svg>';
+  buscaCambiar.addEventListener("click", function () { voltear(1); });
+  refCerrar.parentNode.insertBefore(buscaCambiar, buscaPestana.nextSibling);
 
   function ponerTextoEn(el, t) {
     el.textContent = "";
@@ -5494,6 +5514,7 @@
     if (document.activeElement && ladoEl.contains(document.activeElement)) document.activeElement.blur();
     ladoId = null; ladoZona = false; ladoFrente = false;
     hoja.classList.remove("dos", "atras"); ladoEl.classList.remove("atras");
+    if (buscaCambiar) buscaCambiar.classList.remove("visible");
     ladoEl.style.transform = ""; ladoEl.style.opacity = ""; ladoEl.style.transition = "";
     ladoEl.classList.remove("visible", "zona", "sobre");
     ladoEl.classList.add("vacio");
