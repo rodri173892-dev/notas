@@ -1030,7 +1030,9 @@
   .hoja.abierta ~ .busca-pestana { opacity: 1; visibility: visible; pointer-events: auto; }
   .busca-pestana:hover, .busca-pestana:focus-visible { width: 36px; color: var(--texto); outline: none; }
   .busca-pestana svg { flex: none; width: 20px; height: 20px; }
-  .busca-pestana .ic-x { display: none; }
+  .busca-pestana .ic-x, .busca-pestana .ic-lapiz { display: none; }
+  body.nota-lectura:not(.busca-dividida) .busca-pestana .ic-lupa { display: none; }
+  body.nota-lectura:not(.busca-dividida) .busca-pestana .ic-lapiz { display: block; }
   body.busca-dividida .busca-pestana { right: var(--busca-w, 340px); }
   body.busca-dividida .busca-pestana .ic-lupa { display: none; }
   body.busca-dividida .busca-pestana .ic-x { display: block; }
@@ -2630,8 +2632,10 @@
     cuerpo.readOnly = si;
     hoja.classList.toggle("lectura", si);
     $("insignias").classList.toggle("lectura", si);
-    // El lápiz no aparece si la nota se abrió desde la pantalla del álbum
-    $("editarNota").hidden = !si || !!enAlbum;
+    $("editarNota").hidden = true;   // el lápiz para editar ocupa la pestaña de la lupa (borde derecho)
+    document.body.classList.toggle("nota-lectura", si);
+    var pestana = document.querySelector(".busca-pestana");
+    if (pestana) { pestana.title = si ? "Editar nota" : "Buscar notas"; pestana.setAttribute("aria-label", pestana.title); }
   }
   [titulo, cuerpo].forEach(function (campo) {
     // En lectura: el clic no pone cursor ni selecciona (la rueda y el dedo siguen desplazando el texto)
@@ -2639,13 +2643,17 @@
     campo.addEventListener("selectstart", function (e) { if (lectura) e.preventDefault(); });
     campo.addEventListener("focus", function () { if (lectura) campo.blur(); });
   });
-  $("editarNota").addEventListener("click", function () {
-    if (!lectura) return;
-    // Pasa a la pantalla de Notas (por detrás de la nota abierta) y la deja en el editor normal
+  // Pasa a la pantalla de Notas (por detrás de la nota abierta) y deja esa misma nota en el editor normal
+  function pasarAEditar() {
+    if (!lectura || !abierta || ocupado) return;
+    var n = buscar(seleccionada);
     ponerLectura(false);
     if (enEtq) cerrarEtq();
+    if (n && n.archivada) cambiarVista(true);   // una nota archivada se edita en la vista Archivo
+    dibujar(seleccionada, false, false, true);
     cuerpo.focus({ preventScroll: true });
-  });
+  }
+  $("editarNota").addEventListener("click", pasarAEditar);
   var beatEl = $("beat");
   // Audio subido a la nota: el archivo vive en el navegador (IndexedDB), la nota solo guarda que lo tiene
   function bd() {
@@ -5514,7 +5522,9 @@
     busca.classList.add("abierto");
     if (!dividir) buscaVelo.classList.add("abierto");   // con una nota abierta no se oscurece nada
     else reacomodar();
-    setTimeout(function () { buscaInput.focus({ preventScroll: true }); }, 60);
+    // En el teléfono el teclado solo sale al tocar la barra del cajón; en computadora se puede escribir de una vez
+    if (esTactil) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+    else setTimeout(function () { buscaInput.focus({ preventScroll: true }); }, 60);
   }
   function cerrarBusqueda() {
     cerrarBuscaMenu();
@@ -5536,8 +5546,9 @@
   buscaPestana.type = "button"; buscaPestana.className = "busca-pestana";
   buscaPestana.title = "Buscar notas"; buscaPestana.setAttribute("aria-label", "Buscar notas");
   buscaPestana.innerHTML = '<svg class="ic-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>'
+    + '<svg class="ic-lapiz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>'
     + '<svg class="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  buscaPestana.addEventListener("click", function () { if (buscaAbierta()) cerrarBusqueda(); else abrirBusqueda(); });
+  buscaPestana.addEventListener("click", function () { if (buscaAbierta()) cerrarBusqueda(); else if (lectura) pasarAEditar(); else abrirBusqueda(); });
 
   /* ---- Segunda nota, al lado de la principal ---- */
   ladoEl = document.createElement("section");
