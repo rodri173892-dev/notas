@@ -1106,8 +1106,9 @@
   .hoja-lado.movil.vacio.zona { background: transparent; box-shadow: none; }
   body.deslizando, body.deslizando * { -webkit-user-select: none !important; user-select: none !important; }
   /* Pantalla de álbum: contador de notas ocultas */
-  .pe-ver-ocultas { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; opacity: .85; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  .pe-ver-ocultas:hover { opacity: 1; }
+  .pe-ver-ocultas { display: inline-flex; align-items: center; gap: 3px; margin: 0 0 0 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: .9em; vertical-align: bottom; opacity: .45; cursor: pointer; transition: opacity .15s; }
+  .pe-ver-ocultas svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pe-ver-ocultas:hover, .pe-ver-ocultas:focus-visible { opacity: .9; }
   /* Cajón de búsqueda: bolita para reiniciar los filtros (solo aparece si se cambió algo) */
   .cajon.busca .busca-reiniciar { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0 0 0 8px; padding: 0; border: 0; border-radius: 50%; background: rgba(128,128,128,.16); color: var(--texto-suave); cursor: pointer; transition: background .15s, color .15s, transform .3s var(--curva); }
   .cajon.busca .busca-reiniciar[hidden] { display: none; }
@@ -6265,9 +6266,11 @@
     if (nOcultas) {
       var ver = document.createElement("button");
       ver.type = "button"; ver.className = "pe-ver-ocultas";
-      ver.textContent = albumVerOcultas ? "volver a ocultar" : nOcultas + (nOcultas === 1 ? " oculta" : " ocultas");
+      var ojo = '<path d="M2 12s3.5-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.500"/>';
+      ver.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ojo + (albumVerOcultas ? "" : '<path d="M4 4l16 16"/>') + "</svg>" + nOcultas;
+      ver.title = albumVerOcultas ? "Volver a ocultar" : nOcultas + (nOcultas === 1 ? " oculta" : " ocultas");
+      ver.setAttribute("aria-label", ver.title);
       ver.addEventListener("click", function () { albumVerOcultas = !albumVerOcultas; dibujarAlbum(); });
-      cuenta.appendChild(document.createTextNode(" · "));
       cuenta.appendChild(ver);
     }
     info.appendChild(tit); info.appendChild(cuenta);
