@@ -1109,6 +1109,13 @@
   .pe-ver-ocultas { display: inline-flex; align-items: center; gap: 3px; margin: 0 0 0 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: .9em; vertical-align: bottom; opacity: .45; cursor: pointer; transition: opacity .15s; }
   .pe-ver-ocultas svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .pe-ver-ocultas:hover, .pe-ver-ocultas:focus-visible { opacity: .9; }
+  #etqVerOcultas { align-self: center; justify-self: center; grid-column: 1 / -1; display: flex; width: max-content; margin: 22px auto 0; padding: 8px 14px; color: var(--texto); }
+  body.en-etq .pag-etq:has(.pe-album:not(.oculto)) #etqVerOcultas { display: none; }
+  .pe.etq-oculta { opacity: .45; }
+  .pe-ver-ocultas:active { transform: scale(.85); }
+  .pe-ver-ocultas svg { animation: ojo-pop .34s var(--curva); }
+  @keyframes ojo-pop { from { transform: scale(.4) rotate(-20deg); } }
+  @media (prefers-reduced-motion: reduce) { .pe-ver-ocultas svg { animation: none; } }
   /* Cajón de búsqueda: bolita para reiniciar los filtros (solo aparece si se cambió algo) */
   .cajon.busca .busca-reiniciar { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0 0 0 8px; padding: 0; border: 0; border-radius: 50%; background: rgba(128,128,128,.16); color: var(--texto-suave); cursor: pointer; transition: background .15s, color .15s, transform .3s var(--curva); }
   .cajon.busca .busca-reiniciar[hidden] { display: none; }
@@ -1803,6 +1810,10 @@
     try { localStorage.setItem(CLAVE_FORMAS, JSON.stringify(formas)); } catch (e) {}
   }
   function formaDe(t) { var f = formas[t]; return f === "pildora" || f === "cuadrado" ? f : "circulo"; }
+  // Etiquetas que se quitaron de la pantalla de inicio de etiquetas (siguen existiendo en sus notas)
+  var CLAVE_ETQ_OCULTAS = "notas-etq-ocultas-v1", etqOcultas = {}, verEtqOcultas = false;
+  try { etqOcultas = JSON.parse(localStorage.getItem(CLAVE_ETQ_OCULTAS)) || {}; } catch (e) {}
+  function guardarEtqOcultas() { try { localStorage.setItem(CLAVE_ETQ_OCULTAS, JSON.stringify(etqOcultas)); } catch (e) {} }
   var enArchivo = false;   // true mientras se ve el Archivo
   function deEstaVista(n) { return !!n.archivada === enArchivo; }
   var filtroEtq = "", porEtiqueta = false;   // solo cambian lo que se ve, no el orden guardado
@@ -4349,6 +4360,7 @@
     colapsarExtra();
     var w = menu.offsetWidth, h = menu.offsetHeight;
     menuX = x;
+    topAntes = null;
     menu.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px";
     menu.style.top = Math.max(80, Math.min(y, window.innerHeight - h - 8)) + "px";
     menu.inert = false;
@@ -4490,7 +4502,7 @@
       else if (t.closest(".etqs-nota")) modo = "etq";
       else if (t.closest("button, a, .insignias")) return;
     }
-    if (!modo && t === titulo && !espacioVacioTitulo(e)) return;
+    if (!modo && t === titulo && !espacioVacioTitulo(e) && !(esTactil && document.activeElement !== titulo)) return;   // teléfono: mantener presionado el título (sin estar escribiendo) abre el menú
     e.preventDefault();
     e.stopPropagation();
     if (ocupado || !buscar(seleccionada)) return;
@@ -4538,9 +4550,28 @@
   window.addEventListener("scroll", function (e) {
     if (e.target && e.target.nodeType === 1 && menu.contains(e.target)) return;
     if (document.activeElement === $("etqInput")) return;
+    if (esTactil && document.activeElement && document.activeElement.tagName === "INPUT" && menu.contains(document.activeElement)) return;   // el teclado mueve la página
     cerrarMenu();
   }, true);
-  window.addEventListener("resize", function () { if (document.activeElement !== $("etqInput")) cerrarMenu(); });
+  var anchoMenu = window.innerWidth, topAntes = null;
+  // Teléfono: al salir o esconderse el teclado cambia el alto, no el ancho. El menú no se cierra: se sube lo necesario
+  function menuSobreTeclado() {
+    if (!esTactil || !menuVisible) return;
+    var a = document.activeElement;
+    if (a && a.tagName === "INPUT" && menu.contains(a)) {
+      var alto = window.visualViewport ? window.visualViewport.height + window.visualViewport.offsetTop : window.innerHeight;
+      var sobra = a.getBoundingClientRect().bottom + 70 - alto;
+      if (sobra > 0) { if (topAntes === null) topAntes = menu.style.top; menu.style.top = ((parseFloat(menu.style.top) || 0) - sobra) + "px"; }
+    } else if (topAntes !== null) { menu.style.top = topAntes; topAntes = null; }
+  }
+  window.addEventListener("resize", function () {
+    var mismoAncho = window.innerWidth === anchoMenu;
+    anchoMenu = window.innerWidth;
+    if (esTactil && mismoAncho) { setTimeout(menuSobreTeclado, 250); return; }
+    if (document.activeElement !== $("etqInput")) cerrarMenu();
+  });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { setTimeout(menuSobreTeclado, 250); });
+  menu.addEventListener("focusin", function () { setTimeout(menuSobreTeclado, 400); });
   window.addEventListener("blur", cerrarMenu);
 
   var reducir = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -5912,7 +5943,7 @@
           "-" + dos(d.getHours()) + dos(d.getMinutes()) + dos(d.getSeconds()) + ".json";
         var texto = JSON.stringify({
           app: CLAVE, version: 2, fecha: d.toISOString(),
-          notas: notas, formas: formas, fotos: fotosEtq, posiciones: posEtq,
+          notas: notas, formas: formas, etqOcultas: etqOcultas, fotos: fotosEtq, posiciones: posEtq,
           emojis: { lista: recientes, usos: usos }, colores: ordenColores, ajustes: valoresAj, audios: audios, grupoApoyo: tgConfig().apoyo
         });
         var a = document.createElement("a");
@@ -5949,6 +5980,7 @@
       if (typeof n.cuerpoRico === "string" && n.cuerpoRico) nueva.cuerpoRico = limpiarHTML(n.cuerpoRico);
       var r = emojiValido(n.reaccion);
       if (r) nueva.reaccion = r;
+      if (Array.isArray(n.ocultaEn)) nueva.ocultaEn = n.ocultaEn.filter(function (x) { return typeof x === "string"; }).map(limpiarNombre);
       if (Array.isArray(n.etiquetas)) {
         var etq = n.etiquetas.filter(function (x) { return typeof x === "string" && x.trim(); }).map(limpiarNombre);
         if (etq.length) nueva.etiquetas = etq;
@@ -5980,6 +6012,11 @@
       formas = {};
       Object.keys(datos.formas).forEach(function (k) { if (datos.formas[k] === "pildora" || datos.formas[k] === "cuadrado") formas[k] = datos.formas[k]; });
       guardarFormas();
+    }
+    if (objeto(datos.etqOcultas)) {
+      etqOcultas = {};
+      Object.keys(datos.etqOcultas).forEach(function (k) { if (datos.etqOcultas[k] === true) etqOcultas[k] = true; });
+      guardarEtqOcultas();
     }
     var avisos = [];
     if (objeto(datos.fotos)) {
@@ -6137,10 +6174,30 @@
     rejDiscos.textContent = "";
     rejPortadas.textContent = "";
     rejPildoras.textContent = "";
+    var ocultas = todas.filter(function (t) { return etqOcultas[t] === true; });
+    if (!ocultas.length) verEtqOcultas = false;
     todas.forEach(function (t) {
-      var forma = formaDe(t);
-      (forma === "pildora" ? rejPildoras : (forma === "cuadrado" ? rejPortadas : rejDiscos)).appendChild(tarjetaEtiqueta(t, forma));
+      if (etqOcultas[t] === true && !verEtqOcultas) return;
+      var forma = formaDe(t), tarjeta = tarjetaEtiqueta(t, forma);
+      if (etqOcultas[t] === true) tarjeta.classList.add("etq-oculta");
+      (forma === "pildora" ? rejPildoras : (forma === "cuadrado" ? rejPortadas : rejDiscos)).appendChild(tarjeta);
     });
+    // Ojito discreto al final: cuántas etiquetas están ocultas; al tocarlo se asoman
+    var ojo = $("etqVerOcultas");
+    if (ojo) ojo.remove();
+    if (ocultas.length) {
+      ojo = document.createElement("button");
+      ojo.type = "button"; ojo.id = "etqVerOcultas"; ojo.className = "pe-ver-ocultas";
+      ojo.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONOS_MENU[verEtqOcultas ? "mostrar" : "ocultar"] + "</svg>" + ocultas.length;
+      ojo.title = verEtqOcultas ? "Volver a ocultar" : ocultas.length + (ocultas.length === 1 ? " etiqueta oculta" : " etiquetas ocultas");
+      ojo.setAttribute("aria-label", ojo.title);
+      ojo.addEventListener("click", function () {
+        if (cambiandoVisibles) return;
+        verEtqOcultas = !verEtqOcultas;
+        animarEtiquetas(verEtqOcultas ? [] : ocultas);
+      });
+      $("pagEtq").appendChild(ojo);
+    }
     $("etqSecDiscos").classList.toggle("oculto", !rejDiscos.firstChild);
     $("etqSecPortadas").classList.toggle("oculto", !rejPortadas.firstChild);
     $("etqSecPildoras").classList.toggle("oculto", !rejPildoras.firstChild);
@@ -6241,6 +6298,48 @@
     aplicar(valor)();
     recordar(aplicar(!valor), aplicar(valor));
   }
+  /* ---- Animación al ocultar o mostrar (filas del álbum y etiquetas del inicio) ----
+     Lo que se va se encoge y se desvanece, lo que queda se desliza a su nuevo lugar y lo que llega entra con un rebote suave, uno tras otro. */
+  var cambiandoVisibles = false;
+  function animarVisibles(selector, clave, salen, redibujar) {
+    if (reducir || !document.body.animate) { redibujar(); return; }
+    if (cambiandoVisibles) return redibujar();
+    function lista() { return Array.prototype.slice.call(document.querySelectorAll(selector)); }
+    var idas = lista().filter(function (el) { return salen.indexOf(clave(el)) >= 0; });
+    function seguir() {
+      cambiandoVisibles = false;
+      var antes = {};
+      lista().forEach(function (el) { if (idas.indexOf(el) < 0) antes[clave(el)] = { r: el.getBoundingClientRect(), o: getComputedStyle(el).opacity }; });
+      redibujar();
+      var nuevas = 0;
+      lista().forEach(function (el) {
+        var a = antes[clave(el)];
+        if (!a) {
+          el.animate([{ opacity: 0, transform: "translateY(14px) scale(.9)" }, { transform: "translateY(-3px) scale(1.015)", offset: .7 }, { transform: "none" }],
+            { duration: 420, delay: Math.min(nuevas++, 8) * 45, easing: "cubic-bezier(.25, .8, .35, 1)", fill: "backwards" });
+          return;
+        }
+        var r = el.getBoundingClientRect(), dx = a.r.left - r.left, dy = a.r.top - r.top, o = getComputedStyle(el).opacity;
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: "translate(" + dx + "px, " + dy + "px)" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.32, .72, 0, 1)" });
+        if (o !== a.o) el.animate([{ opacity: a.o }, { opacity: o }], { duration: 320, easing: "ease-out" });
+      });
+    }
+    if (!idas.length) { seguir(); return; }
+    cambiandoVisibles = true;
+    idas.forEach(function (el, i) {
+      el.style.pointerEvents = "none";
+      el.animate([{ transform: "none" }, { transform: "scale(1.025)", offset: .25 }, { opacity: 0, transform: "translateX(28px) scale(.88)" }],
+        { duration: 260, delay: Math.min(i, 8) * 30, easing: "ease-in", fill: "forwards" });
+    });
+    setTimeout(seguir, 260 + Math.min(idas.length - 1, 8) * 30);
+  }
+  function animarPistas(salen) {
+    var t = enAlbum;
+    animarVisibles("#etqPistas .pe-pista", function (el) { return el.getAttribute("data-id"); }, salen, function () { if (enEtq && enAlbum === t) dibujarAlbum(); });
+  }
+  function animarEtiquetas(salen) {
+    animarVisibles("#pagEtq .pe-rejilla > .pe", function (el) { return el.title; }, salen, function () { if (enEtq && !enAlbum) dibujarPagEtq(); });
+  }
   function pistaDe(id) { return albumLista.querySelector('[data-id="' + id + '"]'); }
   var veloObs = null;
   function dibujarAlbum() {
@@ -6285,7 +6384,11 @@
       ver.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ojo + (albumVerOcultas ? "" : '<path d="M4 4l16 16"/>') + "</svg>" + nOcultas;
       ver.title = albumVerOcultas ? "Volver a ocultar" : nOcultas + (nOcultas === 1 ? " oculta" : " ocultas");
       ver.setAttribute("aria-label", ver.title);
-      ver.addEventListener("click", function () { albumVerOcultas = !albumVerOcultas; dibujarAlbum(); });
+      ver.addEventListener("click", function () {
+        if (cambiandoVisibles) return;
+        albumVerOcultas = !albumVerOcultas;
+        animarPistas(albumVerOcultas ? [] : todas.filter(function (n) { return ocultaEnAlbum(n, t); }).map(function (n) { return String(n.id); }));
+      });
       cuenta.appendChild(ver);
     }
     info.appendChild(tit); info.appendChild(cuenta);
@@ -6387,7 +6490,7 @@
       if (!tAlbum) return;
       ponerOcultaEn(n, tAlbum, !yaOculta);
       guardar();
-      dibujarAlbum();
+      animarPistas(!yaOculta && !albumVerOcultas ? [String(id)] : []);
     });
     opcion("Seleccionar", "seleccionar", function () { entrarSeleccion("album", id); });
     menuPista.style.left = Math.max(8, Math.min(x, window.innerWidth - 190)) + "px";
@@ -6733,6 +6836,11 @@
       delete posEtq[t]; guardarPos();
       guardarFotos();
       dibujarPagEtq();
+    });
+    opcion(etqOcultas[t] === true ? "Mostrar" : "Ocultar", "", etqOcultas[t] === true ? "mostrar" : "ocultar", function () {
+      if (etqOcultas[t] === true) delete etqOcultas[t]; else etqOcultas[t] = true;
+      guardarEtqOcultas();
+      animarEtiquetas(etqOcultas[t] === true && !verEtqOcultas ? [t] : []);
     });
     menuFoto.style.left = Math.max(8, Math.min(x, window.innerWidth - 190)) + "px";
     menuFoto.style.top = Math.max(8, Math.min(y, window.innerHeight - menuFoto.offsetHeight - 8)) + "px";
@@ -7424,7 +7532,7 @@
     btnDist.hidden = !(enEtq && !enAlbum);   // solo en la lista de etiquetas
     opsDist.hidden = true;
     btnDist.setAttribute("aria-expanded", "false");
-    menuOp.style.left = Math.max(8, Math.min(e.clientX, window.innerWidth - 200)) + "px";
+    menuOp.style.left = Math.max(8, Math.min(e.clientX, window.innerWidth - 214)) + "px";
     menuOp.style.top = Math.max(8, Math.min(e.clientY, window.innerHeight - menuOp.offsetHeight - 8)) + "px";
     menuOp.classList.add("visible");
   });
@@ -7523,6 +7631,7 @@
     });
     m.orden = fijo(notas.map(function (n) { return String(n.id); }));
     m.formas = fijo(formas);
+    m.etqOcultas = fijo(etqOcultas);
     m.pos = fijo(posEtq);
     m.emojis = fijo({ lista: recientes, usos: usos });
     m.colores = fijo(ordenColores);
@@ -7571,6 +7680,7 @@
       guardarFotos();
     } else if (x === null) return;
     else if (k === "formas") { formas = x; guardarFormas(); }
+    else if (k === "etqOcultas") { etqOcultas = x || {}; guardarEtqOcultas(); }
     else if (k === "pos") { posEtq = x; guardarPos(); }
     else if (k === "emojis") { recientes = x.lista || recientes; usos = x.usos || {}; guardarEmojis(); }
     else if (k === "colores") { ordenColores = x; guardarOrdenColores(); }
@@ -7856,7 +7966,15 @@
     if (!mselPop.classList.contains("visible") || mselPop.contains(e.target) || e.target.closest(".msel-barra")) return;
     cerrarPopSel();
   }, true);
-  window.addEventListener("resize", cerrarPopSel);
+  var anchoSel = window.innerWidth;
+  window.addEventListener("resize", function () {
+    var mismoAncho = window.innerWidth === anchoSel;
+    anchoSel = window.innerWidth;
+    if (!(esTactil && mismoAncho)) { cerrarPopSel(); return; }   // teléfono: el teclado no debe cerrar el cuadro
+    if (!mselPop.classList.contains("visible")) return;
+    var r = mselPop.getBoundingClientRect();
+    if (r.bottom > window.innerHeight - 8) mselPop.style.top = Math.max(8, window.innerHeight - r.height - 8) + "px", mselPop.style.bottom = "auto";
+  });
 
   function refrescarTrasSel() {
     dibujar(null, false, (consulta || verArch || modoArch) && !enArchivo && !enEtq, true);
@@ -7900,7 +8018,7 @@
     recordar(poner(!valor), poner(valor));
     guardar();
     salirSeleccion();
-    dibujarAlbum();
+    animarPistas(valor && !albumVerOcultas ? cambios.map(String) : []);
   }
   function selBorrar() {
     var l = notasSel();
