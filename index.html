@@ -1052,6 +1052,16 @@
   .hoja-lado.zona .lado-zona { display: flex; }
   .hoja-lado.zona.sobre .lado-zona { border-color: #2f80ff; background: rgba(47,128,255,.16); color: var(--texto); }
   .hoja-lado.vacio .lado-acciones, .hoja-lado.vacio .lado-cuerpo { visibility: hidden; }
+  /* Teléfono: las dos notas son dos cartas apiladas; la de atrás asoma por arriba y se cambia deslizando */
+  .hoja.dos, .hoja-lado.movil { touch-action: pan-y; }
+  .hoja.atras { z-index: 9; }
+  .hoja-lado.atras { z-index: 9; cursor: pointer; }
+  .hoja-lado.movil .lado-swap { display: none; }
+  .hoja-lado.movil.vacio.zona { background: transparent; box-shadow: none; }
+  body.deslizando, body.deslizando * { -webkit-user-select: none !important; user-select: none !important; }
+  /* Pantalla de álbum: contador de notas ocultas */
+  .pe-ver-ocultas { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; opacity: .85; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .pe-ver-ocultas:hover { opacity: 1; }
   /* Arrastrar una nota del cajón */
   .busca-nota { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .busca-fila.sosteniendo .busca-nota { transform: scale(.965); transition: transform .6s ease-out; }
@@ -2284,15 +2294,27 @@
     } else {
       var w1 = Math.min(640, libre - 32);
       main = { top: top, left: Math.round((libre - w1) / 2), width: w1, height: h };
+      // Teléfono: no caben dos hojas lado a lado, así que van apiladas; la de atrás asoma 9 px por arriba
+      if ((ladoId || ladoZona) && W < 760) {
+        var pico = { top: Math.max(2, main.top - 9), left: main.left + 12, width: main.width - 24, height: main.height };
+        if (ladoZona) side = { top: main.top, left: main.left, width: main.width, height: main.height };
+        else if (ladoFrente) { side = main; main = pico; }
+        else side = pico;
+      }
     }
-    return { main: main, side: side, h: h };
+    return { main: main, side: side, h: h, full: (side && ladoFrente && W < 760 && !ladoZona) ? side : main };
   }
   function pantalla() {
     var g = geometria();
     // Hueco entre el borde de abajo de la nota y el final de la pantalla (para centrar ahí deshacer / rehacer)
-    document.documentElement.style.setProperty("--hueco", (window.innerHeight - g.main.top - g.h) + "px");
-    ubicarCerrar(g.main);
+    document.documentElement.style.setProperty("--hueco", (window.innerHeight - g.full.top - g.h) + "px");
+    ubicarCerrar(g.full);
     ubicarLado(g.side);
+    // Teléfono con dos notas: cuál va al frente y cuál asoma detrás
+    var tel = window.innerWidth < 760, dos = tel && !!ladoId;
+    hoja.classList.toggle("dos", dos);
+    hoja.classList.toggle("atras", dos && !ladoZona && !!ladoFrente);
+    if (ladoEl) { ladoEl.classList.toggle("movil", tel); ladoEl.classList.toggle("atras", dos && !ladoZona && !ladoFrente); }
     return g.main;
   }
 
@@ -5066,7 +5088,7 @@
     + '<div class="busca-campo-caja"><input class="busca-campo" type="text" placeholder="Buscar en tus notas" aria-label="Buscar notas" autocomplete="off" spellcheck="false"></div>'
     + '<div class="busca-lista"></div>';
   document.body.appendChild(buscaVelo); document.body.appendChild(busca);
-  var ladoId = null, ladoZona = false, buscaDividida = false, buscaFuera = false, ladoEl = null;
+  var ladoId = null, ladoZona = false, ladoFrente = false, buscaDividida = false, buscaFuera = false, ladoEl = null;
   var buscaLista = busca.querySelector(".busca-lista"), buscaCuenta = busca.querySelector(".busca-cuenta"), buscaFiltrarEl = busca.querySelector(".busca-filtrar"), buscaInput = busca.querySelector(".busca-campo");
   function buscaAbierta() { return busca.classList.contains("abierto"); }
 
@@ -5399,7 +5421,9 @@
     var n = ladoId && buscar(ladoId);
     if (n && !(n.titulo || "").trim() && !(n.cuerpo || "").trim()) { notas = notas.filter(function (x) { return x !== n; }); guardar(); }
     if (document.activeElement && ladoEl.contains(document.activeElement)) document.activeElement.blur();
-    ladoId = null; ladoZona = false;
+    ladoId = null; ladoZona = false; ladoFrente = false;
+    hoja.classList.remove("dos", "atras"); ladoEl.classList.remove("atras");
+    ladoEl.style.transform = ""; ladoEl.style.opacity = ""; ladoEl.style.transition = "";
     ladoEl.classList.remove("visible", "zona", "sobre");
     ladoEl.classList.add("vacio");
     ladoEl.style.backgroundColor = ""; ladoEl.style.borderColor = "";
@@ -5437,9 +5461,101 @@
     refCerrar.style.top = Math.max(2, r.top - 9) + "px";
   }
 
+  /* ---- Teléfono: con dos notas, se desliza la de enfrente (como Tinder o Reigns) para pasar a la otra ---- */
+  var desl = null, suprimirDesl = false, volteando = false;
+  function dosCartas() { return abierta && window.innerWidth < 760 && !!ladoId && !ladoZona; }
+  function cartaFrente() { return ladoFrente ? ladoEl : hoja; }
+  function voltear(dir) {
+    if (!dosCartas() || volteando) return;
+    volteando = true;
+    var c = cartaFrente(), W = window.innerWidth;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    function cambiar() {
+      c.style.transition = "none"; c.style.transform = "";
+      ladoFrente = !ladoFrente;
+      reacomodar();                     // la que salió queda detrás, asomando por arriba
+      void c.offsetWidth;
+      c.style.transition = "opacity .2s";
+      c.style.opacity = "";
+      setTimeout(function () { c.style.transition = ""; volteando = false; }, 240);
+    }
+    if (reducir) { c.style.opacity = "0"; setTimeout(cambiar, 60); return; }
+    c.style.transition = "transform .22s ease-in, opacity .22s ease-in";
+    c.style.transform = "translateX(" + (dir * W * 1.15) + "px) rotate(" + (dir * 14) + "deg)";
+    c.style.opacity = "0";
+    setTimeout(cambiar, 230);
+  }
+  function iniciarDesl(e) {
+    if (desl || volteando || !dosCartas() || e.pointerType === "mouse") return;
+    var carta = e.currentTarget;
+    if (carta !== cartaFrente()) return;
+    // No arrancar sobre algo que ya usa el deslizamiento horizontal (carruseles, barras, controles)
+    for (var el = e.target; el && el !== carta; el = el.parentElement) {
+      if (el.nodeType !== 1) continue;
+      var cs = getComputedStyle(el);
+      if (/none|pan-x/.test(cs.touchAction)) return;
+      if (el.scrollWidth > el.clientWidth + 2 && /(auto|scroll)/.test(cs.overflowX)) return;
+      if (el.tagName === "INPUT" && el.type === "range") return;
+    }
+    desl = { carta: carta, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, t: Date.now(), vx: 0, activo: false };
+  }
+  hoja.addEventListener("pointerdown", iniciarDesl);
+  ladoEl.addEventListener("pointerdown", iniciarDesl);
+  window.addEventListener("pointermove", function (e) {
+    var d = desl;
+    if (!d || e.pointerId !== d.id) return;
+    var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (!d.activo) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { desl = null; return; }   // es desplazamiento vertical
+      if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      d.activo = true;
+      d.carta.style.transition = "none";
+      document.body.classList.add("deslizando");
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      try { d.carta.setPointerCapture(d.id); } catch (x) {}
+      try { getSelection().removeAllRanges(); } catch (x) {}
+    }
+    var ahora = Date.now();
+    d.vx = (e.clientX - d.x) / Math.max(1, ahora - d.t);
+    d.x = e.clientX; d.t = ahora;
+    d.carta.style.transform = "translateX(" + dx + "px) rotate(" + (dx / window.innerWidth * 14) + "deg)";
+    d.carta.style.opacity = String(Math.max(.4, 1 - Math.abs(dx) / (window.innerWidth * 1.2)));
+  });
+  function terminarDesl(e) {
+    var d = desl;
+    if (!d || e.pointerId !== d.id) return;
+    desl = null;
+    document.body.classList.remove("deslizando");
+    if (!d.activo) return;
+    suprimirDesl = true; setTimeout(function () { suprimirDesl = false; }, 150);
+    var dx = e.clientX - d.x0, c = d.carta;
+    var lanzada = Math.abs(d.vx) > .5 && d.vx * dx > 0 && Math.abs(dx) > 30;
+    if (e.type !== "pointercancel" && (Math.abs(dx) > window.innerWidth * .25 || lanzada)) voltear(dx > 0 ? 1 : -1);
+    else {   // no alcanzó: la carta regresa a su sitio
+      c.style.transition = "transform .28s var(--curva), opacity .2s";
+      c.style.transform = ""; c.style.opacity = "";
+      setTimeout(function () { c.style.transition = ""; }, 300);
+    }
+  }
+  window.addEventListener("pointerup", terminarDesl);
+  window.addEventListener("pointercancel", terminarDesl);
+  // Tocar la carta que asoma por detrás la trae al frente; después de deslizar no cuenta como toque
+  window.addEventListener("click", function (e) {
+    if (suprimirDesl) { e.stopPropagation(); e.preventDefault(); return; }
+    if (!dosCartas()) return;
+    var atras = ladoFrente ? hoja : ladoEl;
+    if (atras.contains(e.target) && !cartaFrente().contains(e.target)) { e.stopPropagation(); e.preventDefault(); voltear(1); }
+  }, true);
+  // La ✕ de la esquina cierra la carta que está al frente: si es la segunda, solo se va ella
+  refCerrar.addEventListener("click", function (e) {
+    if (dosCartas() && ladoFrente) { e.stopImmediatePropagation(); e.preventDefault(); cerrarLado(); reacomodar(); }
+  }, true);
+
   /* ---- Arrastrar una nota del cajón (mantenerla apretada un momento) hasta el lado de la nota abierta ---- */
   var arrB = null, suprimirClic = false, MANTENER = 600;
-  function dividible() { return abierta && buscaDividida && window.innerWidth >= 760; }
+  function movil() { return window.innerWidth < 760; }
+  // En pantalla ancha, junto al cajón; en teléfono basta con tener el cajón abierto (las notas van apiladas)
+  function dividible() { return abierta && (movil() ? buscaAbierta() : buscaDividida); }
   busca.addEventListener("pointerdown", function (e) {
     if (e.button > 0 || arrB) return;
     var b = e.target.closest(".busca-nota");
@@ -5456,7 +5572,7 @@
     a.fant.style.left = (a.x - a.dx) + "px";
     a.fant.style.top = (a.y - a.dy) + "px";
     var g = geometria();
-    var sobre = !!g.side && a.x >= g.side.left - 24;
+    var sobre = !!g.side && (movil() ? (a.y >= g.side.top && a.y <= g.side.top + g.side.height) : a.x >= g.side.left - 24);
     a.sobre = sobre;
     ladoEl.classList.toggle("sobre", sobre);
   }
@@ -5477,6 +5593,7 @@
     // El cajón se esconde y a la derecha de la nota queda un hueco para soltarla
     buscaFuera = true; ladoZona = true;
     busca.classList.add("fuera");
+    if (movil()) buscaVelo.classList.remove("abierto");   // en teléfono el velo taparía el hueco
     document.body.classList.add("busca-arrastrando");
     cerrarBuscaMenu();
     ladoEl.classList.add("zona");
@@ -5506,8 +5623,10 @@
       ladoZona = false;
       ladoEl.classList.remove("zona");
       cerrarBusqueda();   // el cajón se cierra y las dos notas se reparten la pantalla
+      if (movil()) { ladoFrente = true; reacomodar(); }   // teléfono: la recién soltada queda al frente
     } else {
       ladoZona = false; buscaFuera = false;
+      if (movil() && buscaAbierta()) buscaVelo.classList.add("abierto");
       ladoEl.classList.remove("zona");
       busca.classList.remove("fuera");
       reacomodar();       // la nota vuelve a su sitio, a la izquierda del cajón
@@ -5952,11 +6071,31 @@
     if (enlaces.length) caja.appendChild(crearEnlace(enlaces, false, fila)); else if (tiene.enlace) hueco("enlace");
     return caja;
   }
+  // "Ocultar": la nota sigue existiendo, solo se esconde de la pantalla de este álbum
+  var albumVerOcultas = false;
+  function ocultaEnAlbum(n, t) { return Array.isArray(n.ocultaEn) && n.ocultaEn.indexOf(t) >= 0; }
+  function ponerOcultaEn(n, t, valor) {
+    var id = n.id;
+    function aplicar(v) {
+      return function () {
+        var x = buscar(id);
+        if (!x) return false;
+        var a = Array.isArray(x.ocultaEn) ? x.ocultaEn.filter(function (e) { return e !== t; }) : [];
+        if (v) a.push(t);
+        if (a.length) x.ocultaEn = a; else delete x.ocultaEn;
+      };
+    }
+    aplicar(valor)();
+    recordar(aplicar(!valor), aplicar(valor));
+  }
   function pistaDe(id) { return albumLista.querySelector('[data-id="' + id + '"]'); }
   var veloObs = null;
   function dibujarAlbum() {
-    var t = enAlbum, lista = notas.filter(function (n) { return etiquetasDe(n).indexOf(t) >= 0; });
-    if (!lista.length) { cerrarAlbum(); return; }
+    var t = enAlbum, todas = notas.filter(function (n) { return etiquetasDe(n).indexOf(t) >= 0; });
+    if (!todas.length) { cerrarAlbum(); return; }
+    var nOcultas = todas.filter(function (n) { return ocultaEnAlbum(n, t); }).length;
+    if (!nOcultas) albumVerOcultas = false;
+    var lista = albumVerOcultas ? todas : todas.filter(function (n) { return !ocultaEnAlbum(n, t); });
     albumCab.textContent = "";
     var forma = formaDe(t);
     // Banner de fondo, hecho con la foto de la etiqueta (o con su color si no tiene)
@@ -5986,6 +6125,14 @@
     tit.textContent = t;
     cuenta.className = "pe-album-cuenta";
     cuenta.textContent = lista.length + (lista.length === 1 ? " nota" : " notas");
+    if (nOcultas) {
+      var ver = document.createElement("button");
+      ver.type = "button"; ver.className = "pe-ver-ocultas";
+      ver.textContent = albumVerOcultas ? "volver a ocultar" : nOcultas + (nOcultas === 1 ? " oculta" : " ocultas");
+      ver.addEventListener("click", function () { albumVerOcultas = !albumVerOcultas; dibujarAlbum(); });
+      cuenta.appendChild(document.createTextNode(" · "));
+      cuenta.appendChild(ver);
+    }
     info.appendChild(tit); info.appendChild(cuenta);
     albumCab.appendChild(disco); albumCab.appendChild(info);
     albumLista.textContent = "";
@@ -6000,7 +6147,7 @@
     lista.forEach(function (n, i) {
       var f = document.createElement("button");
       f.type = "button";
-      f.className = "pe-pista" + (n.archivada && !todasArchivadas ? " atenuada" : "") + (audiosDe(n).length ? " con-audio" : "");
+      f.className = "pe-pista" + ((n.archivada && !todasArchivadas) || ocultaEnAlbum(n, t) ? " atenuada" : "") + (audiosDe(n).length ? " con-audio" : "");
       f.setAttribute("data-id", n.id);
       var num = document.createElement("span"), play = document.createElement("span"), nom = document.createElement("span");
       num.className = "pe-num";
@@ -6031,6 +6178,8 @@
     division: '<line x1="3" x2="21" y1="12" y2="12"/><path d="M8 7l4-4 4 4M8 17l4 4 4-4"/>',
     foto: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
     ajustar: '<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',
+    ocultar: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
+    mostrar: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
     quitar: '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>'
   };
   function vestirOpcion(boton, texto, icono) {
@@ -6076,6 +6225,13 @@
         var c = muro.querySelector('[data-id="' + id + '"]');
         if (c && !abierta && !ocupado) abrir(id, c);
       }, reducir ? 60 : 650);
+    });
+    var tAlbum = enAlbum, yaOculta = ocultaEnAlbum(n, tAlbum);
+    opcion(yaOculta ? "Mostrar" : "Ocultar", yaOculta ? "mostrar" : "ocultar", function () {
+      if (!tAlbum) return;
+      ponerOcultaEn(n, tAlbum, !yaOculta);
+      guardar();
+      dibujarAlbum();
     });
     menuPista.style.left = Math.max(8, Math.min(x, window.innerWidth - 190)) + "px";
     menuPista.style.top = Math.max(8, Math.min(y, window.innerHeight - menuPista.offsetHeight - 8)) + "px";
@@ -6238,6 +6394,7 @@
   }
   function abrirAlbum(t) {
     enAlbum = t;
+    albumVerOcultas = false;
     $("etqSecDiscos").classList.add("oculto");
     $("etqSecPortadas").classList.add("oculto");
     $("etqSecPildoras").classList.add("oculto");
