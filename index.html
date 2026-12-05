@@ -4389,6 +4389,21 @@
     }
   }
 
+  /* ---- Teléfono: el menú que sale al mantener presionado no debe cerrarse solo ----
+     Mientras ese mismo dedo siga apoyado la página no se desliza (deslizar cierra los menús), y al levantarlo no cuenta como un toque. */
+  var toqueMenu = null;   // el aviso de "mantener presionado" del dedo que está apoyado
+  document.addEventListener("touchstart", function (e) { if (e.touches.length === 1) toqueMenu = null; }, { capture: true, passive: true });
+  var dedoApoyado = false;
+  document.addEventListener("touchstart", function () { dedoApoyado = true; }, { capture: true, passive: true });
+  window.addEventListener("contextmenu", function (e) { if (dedoApoyado) toqueMenu = e; }, true);
+  document.addEventListener("touchmove", function (e) { if (toqueMenu && toqueMenu.defaultPrevented && e.cancelable) e.preventDefault(); }, { capture: true, passive: false });
+  ["touchend", "touchcancel"].forEach(function (t) {
+    document.addEventListener(t, function (e) {
+      if (toqueMenu && toqueMenu.defaultPrevented && e.cancelable) e.preventDefault();
+      if (!e.touches.length) { dedoApoyado = false; toqueMenu = null; }
+    }, { capture: true, passive: false });
+  });
+
   muro.addEventListener("contextmenu", function (e) {
     var c = e.target.closest(".nota");
     if (!c) return;
@@ -4760,7 +4775,7 @@
     arr.px = e.clientX; arr.py = e.clientY;
     var d = Math.hypot(arr.px - arr.x0, arr.py - arr.y0);
     if (!arr.armado) { if (d > 8) cancelarArrastre(); return; } // se movió antes de tiempo: es un deslizamiento normal
-    if (!arr.moviendo && d > 5) empezarArrastre();
+    if (!arr.moviendo && d > (e.pointerType === "touch" ? 14 : 5)) empezarArrastre();   // el dedo tiembla más que el mouse
   });
   function alSoltar(e) {
     if (!arr || arr.aterrizando || e.pointerId !== arr.pid) return;
@@ -6423,7 +6438,7 @@
     arrP.py = e.clientY;
     var d = Math.hypot(e.clientX - arrP.x0, e.clientY - arrP.y0);
     if (!arrP.armado) { if (d > 8) cancelarP(); return; }
-    if (!arrP.moviendo && d > 5) empezarP();
+    if (!arrP.moviendo && d > (e.pointerType === "touch" ? 14 : 5)) empezarP();
   });
   function alSoltarP(e) {
     if (!arrP || arrP.aterrizando || e.pointerId !== arrP.pid) return;
