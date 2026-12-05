@@ -1069,6 +1069,16 @@
   .cajon.busca .busca-reiniciar:active { transform: rotate(-120deg); }
   .cajon.busca .busca-reiniciar:focus-visible { outline: 2px solid rgba(128,128,128,.6); outline-offset: 1px; }
   .cajon.busca .busca-reiniciar svg { width: 14px; height: 14px; }
+  /* Confirmación mínima: dos bolitas sin texto (confirmar / cancelar) */
+  .busca-menu.confirma { display: flex; gap: 6px; min-width: 0; padding: 5px; border-radius: 999px; }
+  .busca-menu.confirma[hidden] { display: none; }
+  .busca-conf { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(128,128,128,.2); color: var(--texto); cursor: pointer; transition: background .15s, transform .1s; }
+  .busca-conf:hover { background: rgba(128,128,128,.35); }
+  .busca-conf:active { transform: scale(.9); }
+  .busca-conf.si { background: var(--texto); color: var(--superficie); }
+  .busca-conf.si:hover { opacity: .85; background: var(--texto); }
+  .busca-conf:focus-visible { outline: 2px solid rgba(128,128,128,.7); outline-offset: 1px; }
+  .busca-conf svg { width: 16px; height: 16px; }
   /* Píldora Archivo sostenida: crece, solo se ven las notas archivadas y las demás píldoras pasan a línea punteada */
   .filtros .etq.filtro-arch { transition: scale .25s var(--curva); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .filtros .etq.filtro-arch.sosteniendo { scale: 1.15; transition: scale .9s ease-out; }
@@ -5251,7 +5261,7 @@
   function cerrarBuscaMenu() { buscaMenu.hidden = true; }
   function abrirBuscaMenu(x, y) {
     buscaMenu.textContent = "";
-    buscaMenu.classList.remove("filtro");
+    buscaMenu.classList.remove("filtro", "confirma");
     var cab = document.createElement("div");
     cab.className = "busca-menu-cab"; cab.textContent = "Distribución";
     buscaMenu.appendChild(cab);
@@ -5304,6 +5314,7 @@
   function pintarFiltro() {
     var f = buscaFiltro, sc = buscaMenu.scrollTop;
     buscaMenu.textContent = "";
+    buscaMenu.classList.remove("confirma");
     buscaMenu.classList.add("filtro");
     function cab(t) { var d = document.createElement("div"); d.className = "busca-menu-cab"; d.textContent = t; buscaMenu.appendChild(d); }
     function op(t, marcado, rol, fn) {
@@ -5339,28 +5350,26 @@
     }
     buscaMenu.scrollTop = sc;
   }
-  // Bolita de flechas: vuelve los filtros a lo predeterminado, pidiendo confirmación
+  // Bolita de flechas: vuelve los filtros a lo predeterminado; confirma con dos bolitas (sin texto)
   buscaReiniciarEl.addEventListener("click", function () {
     var r = buscaReiniciarEl.getBoundingClientRect();
     buscaMenu.textContent = "";
     buscaMenu.classList.remove("filtro");
-    var cab = document.createElement("div");
-    cab.className = "busca-menu-cab"; cab.textContent = "¿Reiniciar los filtros?";
-    buscaMenu.appendChild(cab);
-    function op(texto, fn) {
+    buscaMenu.classList.add("confirma");
+    function bolita(clase, etiqueta, trazo, fn) {
       var b = document.createElement("button");
-      b.type = "button"; b.className = "busca-menu-op";
-      b.innerHTML = "<span><strong></strong></span>";
-      b.querySelector("strong").textContent = texto;
+      b.type = "button"; b.className = "busca-conf " + clase;
+      b.setAttribute("aria-label", etiqueta); b.title = etiqueta;
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + trazo + '"/></svg>';
       b.addEventListener("click", fn);
       buscaMenu.appendChild(b);
       return b;
     }
-    var si = op("Reiniciar", function () { limpiarFiltro(); cerrarBuscaMenu(); llenarBusca(); });
-    op("Cancelar", cerrarBuscaMenu);
+    var si = bolita("si", "Reiniciar filtros", "M5 12.5l4.5 4.5L19 7", function () { limpiarFiltro(); cerrarBuscaMenu(); llenarBusca(); });
+    bolita("no", "Cancelar", "M6 6l12 12M18 6L6 18", cerrarBuscaMenu);
     buscaMenu.hidden = false;
     var w = buscaMenu.offsetWidth, h = buscaMenu.offsetHeight;
-    buscaMenu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + "px";
+    buscaMenu.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8)) + "px";
     buscaMenu.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8)) + "px";
     si.focus({ preventScroll: true });
   });
