@@ -1062,6 +1062,18 @@
   /* Pantalla de álbum: contador de notas ocultas */
   .pe-ver-ocultas { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; opacity: .85; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .pe-ver-ocultas:hover { opacity: 1; }
+  /* Cajón de búsqueda: bolita para reiniciar los filtros (solo aparece si se cambió algo) */
+  .cajon.busca .busca-reiniciar { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0 0 0 8px; padding: 0; border: 0; border-radius: 50%; background: rgba(128,128,128,.16); color: var(--texto-suave); cursor: pointer; transition: background .15s, color .15s, transform .3s var(--curva); }
+  .cajon.busca .busca-reiniciar[hidden] { display: none; }
+  .cajon.busca .busca-reiniciar:hover { background: rgba(128,128,128,.3); color: var(--texto); }
+  .cajon.busca .busca-reiniciar:active { transform: rotate(-120deg); }
+  .cajon.busca .busca-reiniciar:focus-visible { outline: 2px solid rgba(128,128,128,.6); outline-offset: 1px; }
+  .cajon.busca .busca-reiniciar svg { width: 14px; height: 14px; }
+  /* Píldora Archivo sostenida: crece, solo se ven las notas archivadas y las demás píldoras pasan a línea punteada */
+  .filtros .etq.filtro-arch { transition: scale .25s var(--curva); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .filtros .etq.filtro-arch.sosteniendo { scale: 1.15; transition: scale .9s ease-out; }
+  .filtros .etq.filtro-arch.solo { scale: 1.15; margin: 0 5px; }
+  .filtros.modo-arch .etq:not(.filtro-arch) { border-style: dashed; }
   /* Arrastrar una nota del cajón */
   .busca-nota { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .busca-fila.sosteniendo .busca-nota { transform: scale(.965); transition: transform .6s ease-out; }
@@ -1855,6 +1867,7 @@
   try { verArch = localStorage.getItem(CLAVE_VER_ARCH) === "1"; } catch (e) {}
   function recordarVerArch(si) { try { localStorage.setItem(CLAVE_VER_ARCH, si ? "1" : "0"); } catch (e) {} }
   var saliendoArch = false;
+  var modoArch = false, ultimoLargoArch = 0, ESPERA_ARCH = 900;   // modo "solo archivo": se activa sosteniendo la píldora Archivo
   var estadoFiltros = {};   // cómo estaba cada píldora, para animar solo la que cambia
   var durFiltro = 320;   // lo que tarda en rellenarse un filtro
   function animarFiltro(b, clave, activa) {
@@ -1907,7 +1920,7 @@
   function firmaDatos() {
     return JSON.stringify(notas.map(function (n) { return (n.archivada ? "1" : "0") + etiquetasDe(n).join("|"); }).sort());
   }
-  function firmaVista() { return [enArchivo, verArch, filtroEtq].join("|"); }
+  function firmaVista() { return [enArchivo, verArch, modoArch, filtroEtq].join("|"); }
   function dibujarFiltros() {
     var datos = firmaDatos();
     var filtroVigente = !filtroEtq || notas.some(function (n) { return etiquetasDe(n).indexOf(filtroEtq) >= 0; });
@@ -1946,7 +1959,9 @@
     var caja = $("filtros");
     caja.textContent = "";
     porEtiqueta = false;
-    var usadas = todasEtiquetas().filter(function (t) { return notas.some(function (n) { return (verArch || deEstaVista(n)) && etiquetasDe(n).indexOf(t) >= 0; }); });
+    if (enArchivo || !notas.some(function (n) { return n.archivada; })) modoArch = false;
+    caja.classList.toggle("modo-arch", modoArch);
+    var usadas = todasEtiquetas().filter(function (t) { return notas.some(function (n) { return (modoArch ? !!n.archivada : (verArch || deEstaVista(n))) && etiquetasDe(n).indexOf(t) >= 0; }); });
     if (usadas.indexOf(filtroEtq) < 0) filtroEtq = "";
     // Las etiquetas que solo existen en notas archivadas van a la derecha del botón "Archivo"
     var soloArch = [];
@@ -1968,11 +1983,31 @@
     else if (!enArchivo) {
       var ar = document.createElement("button");
       ar.type = "button";
-      ar.className = "etq filtro-arch" + (verArch ? " activa" : "");
+      ar.className = "etq filtro-arch" + ((verArch || modoArch) ? " activa" : "") + (modoArch ? " solo" : "");
       ar.textContent = "Archivo";
-      ar.setAttribute("aria-pressed", verArch);
+      ar.setAttribute("aria-pressed", verArch || modoArch);
+      ar.title = modoArch ? "Tocar para salir" : "Mantén presionado para ver solo el archivo";
+      // Sostenerla unos segundos: crece y se ven solo las notas archivadas
+      var sost = null;
+      function soltarSost() { if (sost) { clearTimeout(sost); sost = null; } ar.classList.remove("sosteniendo"); }
+      ar.addEventListener("pointerdown", function (e) {
+        if (e.button > 0 || e.isPrimary === false || saliendoArch || modoArch) return;
+        ar.classList.add("sosteniendo");
+        sost = setTimeout(function () {
+          sost = null;
+          ultimoLargoArch = Date.now();
+          window.addEventListener("pointerup", function () { ultimoLargoArch = Date.now(); }, { once: true, capture: true });
+          try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {}
+          modoArch = true;
+          dibujar(null, false, false, true);
+        }, ESPERA_ARCH);
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(function (t) { ar.addEventListener(t, soltarSost); });
+      ar.addEventListener("contextmenu", function (e) { e.preventDefault(); });
       ar.addEventListener("click", function () {
+        if (Date.now() - ultimoLargoArch < 400) return;   // es el final del toque largo, no un clic
         if (saliendoArch) return;   // ignora clics mientras se desvanecen
+        if (modoArch) { modoArch = false; verArch = false; recordarVerArch(false); dibujar(null, false, false, true); return; }   // sale del modo
         if (!verArch) { verArch = true; recordarVerArch(true); dibujar(null, false, false, true); popArchivadas(); return; }
         recordarVerArch(false);
         function quitar() { saliendoArch = false; verArch = false; dibujar(null, false, false, true); }
@@ -2011,7 +2046,7 @@
         setTimeout(quitar, 330 + Math.min(Math.max(salen.length - 1, 0), 8) * 70);
       });
       caja.appendChild(ar);
-      animarFiltro(ar, "archivadas", verArch);
+      animarFiltro(ar, "archivadas", verArch || modoArch);
     }
     soloArch.forEach(function (b) { caja.appendChild(b); });
   }
@@ -2019,8 +2054,8 @@
   function visibles() {
     var q = preparar(consulta);
     // Al buscar en la vista principal también cuentan las archivadas (salen aparte, al final)
-    var todo = (!!q || verArch) && !enArchivo;
-    var base = notas.filter(function (n) { return todo || deEstaVista(n); }).filter(function (n) { return !filtroEtq || etiquetasDe(n).indexOf(filtroEtq) >= 0; });
+    var todo = (!!q || verArch || modoArch) && !enArchivo;
+    var base = notas.filter(function (n) { return (modoArch && !enArchivo) ? !!n.archivada : (todo || deEstaVista(n)); }).filter(function (n) { return !filtroEtq || etiquetasDe(n).indexOf(filtroEtq) >= 0; });
     if (!q) {
       if (porEtiqueta) base = base.map(function (n, i) { return { n: n, i: i, t: etiquetasDe(n).slice().sort(compararEtq)[0] }; })
         .sort(function (x, y) {
@@ -2264,7 +2299,7 @@
       });
     }
     idsVisibles = ahora;
-    vacio.textContent = (notas.some(deEstaVista) || ((consulta || verArch) && !enArchivo && notas.length)) ? "Ninguna nota coincide." : (enArchivo ? "No hay notas archivadas." : "Todavía no hay notas.");
+    vacio.textContent = (notas.some(deEstaVista) || ((consulta || verArch || modoArch) && !enArchivo && notas.length)) ? "Ninguna nota coincide." : (enArchivo ? "No hay notas archivadas." : "Todavía no hay notas.");
     vacio.classList.toggle("oculto", lista.length > 0);
   }
 
@@ -3308,7 +3343,7 @@
     if (abierta || ocupado || enArchivo) return;
     var n = { id: String(Date.now()), titulo: "", cuerpo: "" };
     if (consulta || buscaAbierta()) cerrarBusqueda();
-    if (filtroEtq) { filtroEtq = ""; dibujar(null, false, false, true); }
+    if (filtroEtq || modoArch) { filtroEtq = ""; modoArch = false; dibujar(null, false, false, true); }
     // No se agrega al muro hasta que tenga contenido (como Google Keep)
     pendiente = n;
     $("nueva").classList.remove("vuelve");
@@ -4641,7 +4676,7 @@
 
   muro.addEventListener("pointerdown", function (e) {
     if (e.button !== 0 || e.isPrimary === false) return;
-    if (abierta || ocupado || menuVisible || consulta || verArch || filtroEtq || porEtiqueta || arr || notas.length < 2) return;
+    if (abierta || ocupado || menuVisible || consulta || verArch || modoArch || filtroEtq || porEtiqueta || arr || notas.length < 2) return;
     var card = e.target.closest(".nota");
     if (!card) return;
     arr = { card: card, id: card.getAttribute("data-id"), x0: e.clientX, y0: e.clientY, px: e.clientX, py: e.clientY,
@@ -4870,7 +4905,7 @@
     if (consulta || buscaAbierta()) cerrarBusqueda();
     cerrarMenu();
     enArchivo = archivo;
-    filtroEtq = ""; porEtiqueta = false;
+    filtroEtq = ""; porEtiqueta = false; modoArch = false;
     document.body.classList.toggle("en-archivo", archivo);
     var b = $("verArchivo");
     b.classList.toggle("activo", archivo);
@@ -4899,7 +4934,7 @@
     var tags = etiquetasDe(n);
     if (!tags.length) {
       // Si está archivada y el botón "Archivadas" está apagado: primero se ve cómo se prende y luego se abre
-      if (n.archivada && !verArch) {
+      if (n.archivada && !verArch && !modoArch) {
         var veniaDeEtq = enEtq;
         if (veniaDeEtq) transicion(cerrarEtq, 1);
         setTimeout(function () {
@@ -5084,12 +5119,13 @@
   busca.className = "cajon busca"; buscaVelo.className = "cajon-velo";
   busca.setAttribute("aria-label", "Buscar notas");
   busca.inert = true;
-  busca.innerHTML = '<div class="cajon-cab"><div class="busca-tit"><h2>Notas</h2><button type="button" class="busca-filtrar">Filtrar</button></div><span class="busca-cuenta"></span></div>'
+  busca.innerHTML = '<div class="cajon-cab"><div class="busca-tit"><h2>Notas</h2><button type="button" class="busca-filtrar">Filtrar</button><button type="button" class="busca-reiniciar" hidden title="Reiniciar filtros" aria-label="Reiniciar filtros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button></div><span class="busca-cuenta"></span></div>'
     + '<div class="busca-campo-caja"><input class="busca-campo" type="text" placeholder="Buscar en tus notas" aria-label="Buscar notas" autocomplete="off" spellcheck="false"></div>'
     + '<div class="busca-lista"></div>';
   document.body.appendChild(buscaVelo); document.body.appendChild(busca);
   var ladoId = null, ladoZona = false, ladoFrente = false, buscaDividida = false, buscaFuera = false, ladoEl = null;
   var buscaLista = busca.querySelector(".busca-lista"), buscaCuenta = busca.querySelector(".busca-cuenta"), buscaFiltrarEl = busca.querySelector(".busca-filtrar"), buscaInput = busca.querySelector(".busca-campo");
+  var buscaReiniciarEl = busca.querySelector(".busca-reiniciar");
   function buscaAbierta() { return busca.classList.contains("abierto"); }
 
   // Distribución de la lista (se recuerda). Se cambia tocando un espacio vacío del cajón
@@ -5203,6 +5239,7 @@
     var nf = filtrosActivos();
     buscaFiltrarEl.textContent = nf ? "Filtrar · " + nf : "Filtrar";
     buscaFiltrarEl.classList.toggle("activo", !!nf);
+    buscaReiniciarEl.hidden = !nf;   // solo aparece si algún filtro se movió de su valor predeterminado
     buscaCuenta.textContent = res.length === 1 ? "1 nota" : res.length + " notas";
     if (animar && !reducir && buscaLista.animate) buscaLista.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "ease-out" });
   }
@@ -5302,6 +5339,31 @@
     }
     buscaMenu.scrollTop = sc;
   }
+  // Bolita de flechas: vuelve los filtros a lo predeterminado, pidiendo confirmación
+  buscaReiniciarEl.addEventListener("click", function () {
+    var r = buscaReiniciarEl.getBoundingClientRect();
+    buscaMenu.textContent = "";
+    buscaMenu.classList.remove("filtro");
+    var cab = document.createElement("div");
+    cab.className = "busca-menu-cab"; cab.textContent = "¿Reiniciar los filtros?";
+    buscaMenu.appendChild(cab);
+    function op(texto, fn) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "busca-menu-op";
+      b.innerHTML = "<span><strong></strong></span>";
+      b.querySelector("strong").textContent = texto;
+      b.addEventListener("click", fn);
+      buscaMenu.appendChild(b);
+      return b;
+    }
+    var si = op("Reiniciar", function () { limpiarFiltro(); cerrarBuscaMenu(); llenarBusca(); });
+    op("Cancelar", cerrarBuscaMenu);
+    buscaMenu.hidden = false;
+    var w = buscaMenu.offsetWidth, h = buscaMenu.offsetHeight;
+    buscaMenu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + "px";
+    buscaMenu.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8)) + "px";
+    si.focus({ preventScroll: true });
+  });
   function limpiarFiltro() { buscaFiltro.estado = "todas"; buscaFiltro.etiqueta = ""; buscaFiltro.audio = buscaFiltro.enlace = buscaFiltro.emoji = false; }
   buscaFiltrarEl.addEventListener("click", function () {
     var r = buscaFiltrarEl.getBoundingClientRect();
