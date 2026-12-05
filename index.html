@@ -1012,6 +1012,98 @@
   .fmt-btn.fmt-tam.t-grande span { font-size: 20px; }
   .fmt-btn.fmt-tam.t-chico span { font-size: 11px; }
   body.oscuro .fmt-sep { background: rgba(255,255,255,.18); }
+
+  /* Cajón de búsqueda: igual que el del Archivo pero por la derecha (de arriba hasta abajo), una sola columna */
+  .cajon.busca { left: auto; right: 0; width: min(340px, 88vw); border-radius: 22px 0 0 0; border-width: 1px 0 0 1px; transform: translateX(calc(100% + 50px)); transition: transform .32s var(--curva), visibility .32s, width .3s var(--curva); }
+  .cajon.busca.abierto { transform: none; }
+  .cajon.busca.ancho { width: min(660px, 96vw); }
+  .cajon.busca .cajon-cab { gap: 8px; }
+  .busca-tit { display: flex; align-items: center; gap: 0; min-width: 0; }
+  .busca-tit h2 { flex: none; padding-right: 0 !important; }
+  .cajon.busca .busca-filtrar { flex: none; margin-left: 16px; padding: 4px 11px; border-radius: 999px; background: rgba(128,128,128,.16); color: var(--texto-suave); font-size: .78rem; line-height: 1.2; cursor: pointer; transition: background .15s, color .15s; }
+  .cajon.busca .busca-filtrar:hover, .cajon.busca .busca-filtrar.activo { background: rgba(128,128,128,.3); color: var(--texto); }
+  .cajon.busca .busca-filtrar:focus-visible { outline: 2px solid rgba(128,128,128,.6); outline-offset: 1px; }
+  /* Con una nota abierta el cajón no oscurece: la nota se corre a la izquierda; al arrastrar una nota el cajón se esconde */
+  .cajon.busca.abierto.fuera { transform: translateX(calc(100% + 50px)); pointer-events: none; }
+  /* Pestaña con lupa: media circunferencia pegada al borde derecho (o al borde del cajón) mientras hay una nota abierta */
+  .busca-pestana { position: fixed; z-index: 42; top: 50%; right: 0; width: 30px; height: 60px; margin: -30px 0 0; padding: 0 0 0 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; border: 1px solid var(--borde); border-right: 0; border-radius: 30px 0 0 30px; background: var(--superficie); color: var(--texto-suave); box-shadow: -3px 2px 14px rgba(0,0,0,.18); cursor: pointer; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, visibility .25s, right .32s var(--curva), width .2s, color .2s; }
+  .hoja.abierta ~ .busca-pestana { opacity: 1; visibility: visible; pointer-events: auto; }
+  .busca-pestana:hover, .busca-pestana:focus-visible { width: 36px; color: var(--texto); outline: none; }
+  .busca-pestana svg { flex: none; width: 20px; height: 20px; }
+  .busca-pestana .ic-x { display: none; }
+  body.busca-dividida .busca-pestana { right: var(--busca-w, 340px); }
+  body.busca-dividida .busca-pestana .ic-lupa { display: none; }
+  body.busca-dividida .busca-pestana .ic-x { display: block; }
+  body.busca-abierta:not(.busca-dividida) .busca-pestana, body.busca-arrastrando .busca-pestana { opacity: 0; visibility: hidden; pointer-events: none; }
+  body .hoja.abierta + .cerrar-fuera { transition: opacity .25s .3s, visibility 0s, background .15s, transform .1s, left .5s var(--curva), top .5s var(--curva); }
+  /* Segunda nota, al lado de la principal */
+  .hoja-lado { position: fixed; z-index: 10; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.3); opacity: 0; visibility: hidden; pointer-events: none; transition: top .5s var(--curva), left .5s var(--curva), width .5s var(--curva), height .5s var(--curva), opacity .3s, visibility .3s; }
+  .hoja-lado.visible { opacity: 1; visibility: visible; pointer-events: auto; }
+  .lado-acciones { position: relative; flex: none; display: flex; align-items: center; gap: 6px; padding: 12px 16px 13px; }
+  .lado-acciones::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(to right, transparent, var(--borde) 50%, transparent); pointer-events: none; }
+  .lado-titulo { flex: 1 1 0; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: clamp(1.5rem, 3.2vw, 2.1rem); font-weight: 600; line-height: 1.2; }
+  .lado-btn { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--texto-suave); cursor: pointer; transition: background .15s, color .15s; }
+  .lado-btn:hover { background: rgba(128,128,128,.2); color: var(--texto); }
+  .lado-btn svg { width: 16px; height: 16px; }
+  .lado-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 16px 24px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: none; }
+  .lado-cuerpo::-webkit-scrollbar { display: none; }
+  .lado-titulo:focus, .lado-cuerpo:focus { outline: none; }
+  .lado-zona { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; border: 2px dashed rgba(128,128,128,.6); border-radius: inherit; background: rgba(128,128,128,.1); font-size: 1rem; color: var(--texto-suave); text-align: center; }
+  .hoja-lado.zona .lado-zona { display: flex; }
+  .hoja-lado.zona.sobre .lado-zona { border-color: #2f80ff; background: rgba(47,128,255,.16); color: var(--texto); }
+  .hoja-lado.vacio .lado-acciones, .hoja-lado.vacio .lado-cuerpo { visibility: hidden; }
+  /* Arrastrar una nota del cajón */
+  .busca-nota { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .busca-fila.sosteniendo .busca-nota { transform: scale(.965); transition: transform .6s ease-out; }
+  .busca-fila.levantada { opacity: .3; }
+  .busca-fantasma { position: fixed; z-index: 60; margin: 0; pointer-events: none; border-radius: 12px; background: var(--superficie); border: 1px solid var(--borde); box-shadow: 0 16px 38px rgba(0,0,0,.35); transform: scale(1.04); }
+  .busca-fantasma .busca-nota { background: none; }
+  body.busca-arrastrando, body.busca-arrastrando * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+  .busca-menu.filtro { max-height: min(72vh, 520px); overflow-y: auto; scrollbar-width: thin; }
+  .busca-cuenta { padding: 0 12px; font-size: .85rem; white-space: nowrap; color: var(--texto-suave); }
+  .busca-campo-caja { padding: 12px 2px 6px; }
+  .busca-campo { display: block; width: 100%; box-sizing: border-box; height: 40px; margin: 0; padding: 0 14px; border: 1px solid rgba(0,0,0,.12); border-radius: 999px; background: rgba(255,255,255,.7); color: inherit; font: inherit; font-size: 1rem; }
+  .busca-campo::placeholder { color: var(--texto-suave); }
+  .busca-campo:focus { outline: none; border-color: rgba(0,0,0,.35); background: #fff; }
+  body.oscuro .busca-campo { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
+  body.oscuro .busca-campo:focus { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.4); }
+  .busca-lista { padding-bottom: 24px; min-height: 40%; }
+  .busca-fila { position: relative; margin-top: 4px; }
+  .busca-fila ~ .busca-fila::before { content: ""; position: absolute; left: 10px; right: 10px; top: -3px; height: 1px; background: rgba(0,0,0,.1); }
+  body.oscuro .busca-fila ~ .busca-fila::before { background: rgba(255,255,255,.1); }
+  .busca-lista .cajon-grupo + .busca-fila::before { display: none; }
+  .busca-nota { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 12px; border-radius: 11px; text-align: left; transition: background .12s; }
+  .busca-nota:hover, .busca-nota:focus-visible { background: rgba(0,0,0,.06); outline: none; }
+  body.oscuro .busca-nota:hover, body.oscuro .busca-nota:focus-visible { background: rgba(255,255,255,.1); }
+  .busca-nota b { display: block; font-size: 1.05rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .busca-nota span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; font-size: .92rem; line-height: 1.35; color: var(--texto-suave); white-space: pre-line; }
+  .busca-nota small { display: block; margin-top: 4px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-suave); }
+  .busca-nota mark { background: rgba(255,200,0,.45); color: inherit; border-radius: 3px; }
+  /* Distribuciones */
+  .busca-lista.d-compacta .busca-nota span { display: none; }
+  .busca-lista.d-compacta .busca-nota { padding: 14px 12px; }
+  .busca-lista.d-amplia .busca-nota span { -webkit-line-clamp: 6; }
+  .busca-lista.d-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: start; }
+  .busca-lista.d-doble .busca-fila { margin-top: 0; }
+  .busca-lista.d-doble .busca-fila::before { display: none !important; }
+  .busca-lista.d-doble .busca-nota { background: rgba(0,0,0,.045); }
+  body.oscuro .busca-lista.d-doble .busca-nota { background: rgba(255,255,255,.06); }
+  .busca-lista.d-doble .busca-nota:hover { background: rgba(0,0,0,.09); }
+  body.oscuro .busca-lista.d-doble .busca-nota:hover { background: rgba(255,255,255,.12); }
+  /* Menú de distribución (al tocar un espacio vacío del cajón) */
+  .busca-menu { position: fixed; z-index: 50; min-width: 240px; padding: 6px; border-radius: 16px; background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 12px 40px rgba(0,0,0,.25); color: var(--texto, inherit); transform-origin: top left; animation: buscaMenuIn .16s ease-out; }
+  .busca-menu[hidden] { display: none; }
+  body.oscuro .busca-menu { background: rgba(38,38,38,.8); border-color: rgba(255,255,255,.1); }
+  .busca-menu-cab { padding: 8px 10px 6px; font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-suave); }
+  .busca-menu-op { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; margin: 0; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .busca-menu-op:hover, .busca-menu-op:focus-visible { background: rgba(0,0,0,.07); outline: none; }
+  body.oscuro .busca-menu-op:hover, body.oscuro .busca-menu-op:focus-visible { background: rgba(255,255,255,.1); }
+  .busca-menu-op span { flex: 1; min-width: 0; }
+  .busca-menu-op strong { display: block; font-size: .95rem; font-weight: 600; }
+  .busca-menu-op small { display: block; margin-top: 1px; font-size: .78rem; color: var(--texto-suave); }
+  .busca-menu-op svg { flex: none; width: 16px; height: 16px; opacity: 0; }
+  .busca-menu-op[aria-checked="true"] svg { opacity: 1; }
+  @keyframes buscaMenuIn { from { opacity: 0; transform: scale(.94); } }
 </style>
 </head>
 <body>
@@ -2176,17 +2268,32 @@
     hoja.style.width = r.width + "px";
     hoja.style.height = r.height + "px";
   }
-  function pantalla() {
-    var w = Math.min(640, window.innerWidth - 32);
+  // Reparto de la pantalla: una nota centrada; con el cajón de búsqueda abierto, a la izquierda de él;
+  // con una segunda nota (o su hueco), dos hojas lado a lado
+  function geometria() {
+    var W = window.innerWidth;
+    var libre = W - ((buscaDividida && !buscaFuera) ? buscaAncho() : 0);
     var h = Math.min(680, Math.round(window.innerHeight * 0.9));
+    var top = Math.round((window.innerHeight - h) / 2);
+    var main, side = null;
+    if ((ladoId || ladoZona) && W >= 760) {
+      var gap = 16, w = Math.max(280, Math.min(640, Math.floor((libre - 48 - gap) / 2)));
+      var left = Math.max(12, Math.round((libre - (2 * w + gap)) / 2));
+      main = { top: top, left: left, width: w, height: h };
+      side = { top: top, left: left + w + gap, width: w, height: h };
+    } else {
+      var w1 = Math.min(640, libre - 32);
+      main = { top: top, left: Math.round((libre - w1) / 2), width: w1, height: h };
+    }
+    return { main: main, side: side, h: h };
+  }
+  function pantalla() {
+    var g = geometria();
     // Hueco entre el borde de abajo de la nota y el final de la pantalla (para centrar ahí deshacer / rehacer)
-    document.documentElement.style.setProperty("--hueco", (window.innerHeight - Math.round((window.innerHeight - h) / 2) - h) + "px");
-    return {
-      top: Math.round((window.innerHeight - h) / 2),
-      left: Math.round((window.innerWidth - w) / 2),
-      width: w,
-      height: h
-    };
+    document.documentElement.style.setProperty("--hueco", (window.innerHeight - g.main.top - g.h) + "px");
+    ubicarCerrar(g.main);
+    ubicarLado(g.side);
+    return g.main;
   }
 
   /* Dentro de la nota abierta: insignias arriba y recorrido de los enlaces */
@@ -3125,6 +3232,8 @@
     var n = buscar(id);
     var vacia = descartar || (n && !n.titulo.trim() && !n.cuerpo.trim());
     abierta = false;
+    cerrarLado();
+    if (buscaDividida) cerrarBusqueda();
     ocultarFmt();
     beatEl.textContent = ""; beatClave = ""; soltarAudio();   // si ya estaba sonando, sigue en la barrita
     olvidarEnlace();
@@ -3176,7 +3285,7 @@
   $("nueva").addEventListener("click", function () {
     if (abierta || ocupado || enArchivo) return;
     var n = { id: String(Date.now()), titulo: "", cuerpo: "" };
-    if (consulta) cerrarBusqueda();
+    if (consulta || buscaAbierta()) cerrarBusqueda();
     if (filtroEtq) { filtroEtq = ""; dibujar(null, false, false, true); }
     // No se agrega al muro hasta que tenga contenido (como Google Keep)
     pendiente = n;
@@ -3424,7 +3533,7 @@
       if (arr && arr.moviendo) soltarArrastre(true);
       else if (menuVisible) cerrarMenu();
       else if (abierta) cerrar(false);
-      else if (cajaBusca.classList.contains("abierto")) cerrarBusqueda();
+      else if (buscaAbierta()) cerrarBusqueda();
     }
   });
   window.addEventListener("resize", function () {
@@ -4736,7 +4845,7 @@
 
   /* ---- Archivo: guarda notas fuera de la pantalla principal sin borrarlas ---- */
   function cambiarVista(archivo) {
-    if (consulta || cajaBusca.classList.contains("abierto")) cerrarBusqueda();
+    if (consulta || buscaAbierta()) cerrarBusqueda();
     cerrarMenu();
     enArchivo = archivo;
     filtroEtq = ""; porEtiqueta = false;
@@ -4947,44 +5056,494 @@
     }, -1);
   });
 
-  /* Buscador */
+  /* Buscador: la lupa abre un cajón (como el del Archivo, por la derecha) con una sola columna de notas; el muro no cambia */
   var cajaBusca = $("cajaBusca"), campoQ = $("campoQ"), barraTop = $("top");
+  var busca = document.createElement("aside"), buscaVelo = document.createElement("div");
+  busca.className = "cajon busca"; buscaVelo.className = "cajon-velo";
+  busca.setAttribute("aria-label", "Buscar notas");
+  busca.inert = true;
+  busca.innerHTML = '<div class="cajon-cab"><div class="busca-tit"><h2>Notas</h2><button type="button" class="busca-filtrar">Filtrar</button></div><span class="busca-cuenta"></span></div>'
+    + '<div class="busca-campo-caja"><input class="busca-campo" type="text" placeholder="Buscar en tus notas" aria-label="Buscar notas" autocomplete="off" spellcheck="false"></div>'
+    + '<div class="busca-lista"></div>';
+  document.body.appendChild(buscaVelo); document.body.appendChild(busca);
+  var ladoId = null, ladoZona = false, buscaDividida = false, buscaFuera = false, ladoEl = null;
+  var buscaLista = busca.querySelector(".busca-lista"), buscaCuenta = busca.querySelector(".busca-cuenta"), buscaFiltrarEl = busca.querySelector(".busca-filtrar"), buscaInput = busca.querySelector(".busca-campo");
+  function buscaAbierta() { return busca.classList.contains("abierto"); }
 
+  // Distribución de la lista (se recuerda). Se cambia tocando un espacio vacío del cajón
+  var CLAVE_DISTR = "notas-busca-distribucion-v1", buscaDistr = "lista";
+  var DISTRIBUCIONES = [
+    ["lista", "Lista", "Título y dos líneas"],
+    ["compacta", "Compacta", "Solo los títulos"],
+    ["amplia", "Amplia", "Más texto de cada nota"],
+    ["doble", "Dos columnas", "El cajón se ensancha"],
+    ["etiqueta", "Por etiqueta", "Agrupadas por álbum"]
+  ];
+  try {
+    var guardada = localStorage.getItem(CLAVE_DISTR);
+    if (DISTRIBUCIONES.some(function (d) { return d[0] === guardada; })) buscaDistr = guardada;
+  } catch (e) {}
+
+  function filaBusca(r) {
+    var n = r.n;
+    var fila = document.createElement("div"), b = document.createElement("button");
+    var t = document.createElement("b"), c = document.createElement("span");
+    fila.className = "busca-fila";
+    b.type = "button"; b.className = "busca-nota"; b.setAttribute("data-id", n.id);
+    var titulo = (n.titulo || "").trim(), cuerpo = (n.cuerpo || "").trim();
+    if (titulo) {
+      pintar(t, titulo, r.rt && titulo === n.titulo ? unir(r.rt.slice()) : []);
+      pintar(c, cuerpo.length > 220 ? cuerpo.slice(0, 220) : cuerpo, r.rb && cuerpo === n.cuerpo && cuerpo.length <= 220 ? unir(r.rb.slice()) : []);
+    } else {
+      t.textContent = titulaPista(n);
+      var resto = cuerpo.split("\n").slice(1).join("\n").trim();
+      c.textContent = resto.slice(0, 220);
+    }
+    b.appendChild(t);
+    if (c.textContent) b.appendChild(c);
+    if (n.archivada) { var a = document.createElement("small"); a.textContent = "Archivada"; b.appendChild(a); }
+    b.addEventListener("click", function () {
+      if (ocupado) return;
+      if (abierta) {
+        // Había una nota abierta: si es la misma solo se cierra el cajón; si no, se cambia a la elegida
+        if (seleccionada === n.id) { cerrarBusqueda(); return; }
+        cerrarBusqueda();
+        cerrar(false);
+        setTimeout(function () {
+          var card = muro.querySelector('.nota[data-id="' + n.id + '"]');
+          abrir(n.id, card || $("lupa"));
+        }, reducir ? 80 : 580);
+        return;
+      }
+      abrir(n.id, b);          // se abre desde la propia fila (el cajón aún está en pantalla)
+      cerrarBusqueda();
+    });
+    fila.appendChild(b);
+    return fila;
+  }
+  // Filtros del cajón (se borran al cerrarlo)
+  var buscaFiltro = { estado: "todas", etiqueta: "", audio: false, enlace: false, emoji: false };
+  function filtrosActivos() {
+    var f = buscaFiltro;
+    return (f.estado !== "todas" ? 1 : 0) + (f.etiqueta ? 1 : 0) + (f.audio ? 1 : 0) + (f.enlace ? 1 : 0) + (f.emoji ? 1 : 0);
+  }
+  function pasaFiltro(n) {
+    var f = buscaFiltro;
+    if (f.estado === "activas" && n.archivada) return false;
+    if (f.estado === "archivadas" && !n.archivada) return false;
+    if (f.etiqueta === "__sin") { if (etiquetasDe(n).length) return false; }
+    else if (f.etiqueta && etiquetasDe(n).indexOf(f.etiqueta) < 0) return false;
+    if (f.audio && !audiosDe(n).length) return false;
+    if (f.enlace && !ubicarEnlaces((n.titulo || "") + "\n" + (n.cuerpo || "")).length) return false;
+    if (f.emoji && !n.reaccion) return false;
+    return true;
+  }
+  function llenarBusca(animar) {
+    var q = preparar(buscaInput.value), res = [];
+    if (q) {
+      notas.forEach(function (n, i) {
+        if (!pasaFiltro(n)) return;
+        var e = evaluar(n, q);
+        if (e) res.push({ n: n, rt: e.rt, rb: e.rb, score: e.score, i: i });
+      });
+      res.sort(function (x, y) { return (!!x.n.archivada - !!y.n.archivada) || y.score - x.score || x.i - y.i; });
+    } else {
+      notas.forEach(function (n, i) { if (pasaFiltro(n)) res.push({ n: n, i: i }); });
+      res = res.filter(function (r) { return !r.n.archivada; }).concat(res.filter(function (r) { return r.n.archivada; }));
+    }
+    busca.classList.toggle("ancho", buscaDistr === "doble");
+    buscaLista.className = "busca-lista d-" + buscaDistr;
+    buscaLista.textContent = "";
+    if (!res.length) {
+      var v = document.createElement("p");
+      v.textContent = notas.length ? "Ninguna nota coincide." : "Todavía no hay notas.";
+      buscaLista.appendChild(v);
+    } else if (buscaDistr === "etiqueta") {
+      var grupo = function (nombre, suyas, etq) {
+        if (!suyas.length) return;
+        var g = document.createElement("div"), texto = document.createElement("span");
+        g.className = "cajon-grupo"; texto.textContent = nombre;
+        if (etq && fotosEtq[etq]) {
+          var mini = document.createElement("i");
+          mini.className = "cajon-mini " + formaDe(etq);
+          mini.setAttribute("aria-hidden", "true");
+          mini.style.backgroundImage = "url(" + fotosEtq[etq] + ")";
+          mini.style.backgroundPosition = posFoto(etq);
+          g.appendChild(mini);
+        }
+        g.appendChild(texto); buscaLista.appendChild(g);
+        suyas.forEach(function (r) { buscaLista.appendChild(filaBusca(r)); });
+      };
+      // Una nota con varias etiquetas aparece en cada una de ellas
+      todasEtiquetas().forEach(function (t) { grupo(t, res.filter(function (r) { return etiquetasDe(r.n).indexOf(t) >= 0; }), t); });
+      grupo("Sin etiqueta", res.filter(function (r) { return !etiquetasDe(r.n).length; }));
+    } else res.forEach(function (r) { buscaLista.appendChild(filaBusca(r)); });
+    var nf = filtrosActivos();
+    buscaFiltrarEl.textContent = nf ? "Filtrar · " + nf : "Filtrar";
+    buscaFiltrarEl.classList.toggle("activo", !!nf);
+    buscaCuenta.textContent = res.length === 1 ? "1 nota" : res.length + " notas";
+    if (animar && !reducir && buscaLista.animate) buscaLista.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "ease-out" });
+  }
+
+  // Menú "Distribución"
+  var buscaMenu = document.createElement("div");
+  buscaMenu.className = "busca-menu"; buscaMenu.setAttribute("role", "menu"); buscaMenu.hidden = true;
+  document.body.appendChild(buscaMenu);
+  function cerrarBuscaMenu() { buscaMenu.hidden = true; }
+  function abrirBuscaMenu(x, y) {
+    buscaMenu.textContent = "";
+    buscaMenu.classList.remove("filtro");
+    var cab = document.createElement("div");
+    cab.className = "busca-menu-cab"; cab.textContent = "Distribución";
+    buscaMenu.appendChild(cab);
+    DISTRIBUCIONES.forEach(function (d) {
+      var op = document.createElement("button");
+      op.type = "button"; op.className = "busca-menu-op";
+      op.setAttribute("role", "menuitemradio");
+      op.setAttribute("aria-checked", String(d[0] === buscaDistr));
+      op.innerHTML = '<span><strong></strong><small></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+      op.querySelector("strong").textContent = d[1];
+      op.querySelector("small").textContent = d[2];
+      op.addEventListener("click", function () {
+        var cambio = d[0] !== buscaDistr;
+        buscaDistr = d[0];
+        try { localStorage.setItem(CLAVE_DISTR, buscaDistr); } catch (e) {}
+        cerrarBuscaMenu();
+        if (cambio) { llenarBusca(true); sincronizarAncho(); }
+      });
+      buscaMenu.appendChild(op);
+    });
+    buscaMenu.hidden = false;
+    var w = buscaMenu.offsetWidth, h = buscaMenu.offsetHeight;
+    buscaMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + "px";
+    buscaMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px";
+    var marcada = buscaMenu.querySelector('[aria-checked="true"]');
+    if (marcada) marcada.focus({ preventScroll: true });
+  }
+  // Un toque en un espacio vacío (o en cualquier cosa que no sea una nota, el campo o un botón) abre el menú
+  busca.addEventListener("click", function (e) {
+    if (e.target.closest("button, input")) return;
+    abrirBuscaMenu(e.clientX, e.clientY);
+  });
+  busca.addEventListener("contextmenu", function (e) {
+    if (e.target.closest("button, input")) return;
+    e.preventDefault();
+    abrirBuscaMenu(e.clientX, e.clientY);
+  });
+  // Con el menú abierto, el primer toque fuera solo lo cierra
+  window.addEventListener("click", function (e) {
+    if (buscaMenu.hidden || buscaMenu.contains(e.target)) return;
+    cerrarBuscaMenu();
+    e.stopPropagation(); e.preventDefault();
+  }, true);
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !buscaMenu.hidden) { cerrarBuscaMenu(); e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+
+  /* ---- Menú de filtros ---- */
+  var ICO_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+  function pintarFiltro() {
+    var f = buscaFiltro, sc = buscaMenu.scrollTop;
+    buscaMenu.textContent = "";
+    buscaMenu.classList.add("filtro");
+    function cab(t) { var d = document.createElement("div"); d.className = "busca-menu-cab"; d.textContent = t; buscaMenu.appendChild(d); }
+    function op(t, marcado, rol, fn) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "busca-menu-op";
+      b.setAttribute("role", rol); b.setAttribute("aria-checked", String(!!marcado));
+      b.innerHTML = '<span><strong></strong></span>' + ICO_CHECK;
+      b.querySelector("strong").textContent = t;
+      b.addEventListener("click", function () { fn(); pintarFiltro(); llenarBusca(); });
+      buscaMenu.appendChild(b);
+    }
+    cab("Estado");
+    [["todas", "Todas"], ["activas", "Activas"], ["archivadas", "Archivadas"]].forEach(function (e) {
+      op(e[1], f.estado === e[0], "menuitemradio", function () { f.estado = e[0]; });
+    });
+    cab("Contiene");
+    [["audio", "Audio"], ["enlace", "Enlace"], ["emoji", "Emoji"]].forEach(function (e) {
+      op(e[1], f[e[0]], "menuitemcheckbox", function () { f[e[0]] = !f[e[0]]; });
+    });
+    var tags = todasEtiquetas();
+    if (tags.length) {
+      cab("Etiqueta");
+      op("Todas", !f.etiqueta, "menuitemradio", function () { f.etiqueta = ""; });
+      tags.forEach(function (t) { op(t, f.etiqueta === t, "menuitemradio", function () { f.etiqueta = t; }); });
+      op("Sin etiqueta", f.etiqueta === "__sin", "menuitemradio", function () { f.etiqueta = "__sin"; });
+    }
+    if (filtrosActivos()) {
+      var q = document.createElement("button");
+      q.type = "button"; q.className = "busca-menu-op";
+      q.innerHTML = '<span><strong>Quitar filtros</strong></span>';
+      q.addEventListener("click", function () { limpiarFiltro(); pintarFiltro(); llenarBusca(); });
+      buscaMenu.appendChild(q);
+    }
+    buscaMenu.scrollTop = sc;
+  }
+  function limpiarFiltro() { buscaFiltro.estado = "todas"; buscaFiltro.etiqueta = ""; buscaFiltro.audio = buscaFiltro.enlace = buscaFiltro.emoji = false; }
+  buscaFiltrarEl.addEventListener("click", function () {
+    var r = buscaFiltrarEl.getBoundingClientRect();
+    pintarFiltro();
+    buscaMenu.hidden = false;
+    var w = buscaMenu.offsetWidth, h = buscaMenu.offsetHeight;
+    buscaMenu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + "px";
+    buscaMenu.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8)) + "px";
+  });
+
+  /* ---- Cajón junto a una nota abierta: la nota se corre a la izquierda ---- */
+  function buscaAncho() { var d = buscaDistr === "doble"; return Math.round(Math.min(d ? 660 : 340, window.innerWidth * (d ? .96 : .88))); }
+  function reacomodar() {
+    if (!abierta) return;
+    poner(pantalla());
+    setTimeout(function () { refrescarCarruseles(); velarEnlaces(); if (marcado) pintarMarca(); }, 520);
+  }
+  function sincronizarAncho() {
+    document.documentElement.style.setProperty("--busca-w", buscaAncho() + "px");
+    if (buscaDividida) reacomodar();
+  }
   function abrirBusqueda() {
-    cajaBusca.classList.add("abierto");
-    barraTop.classList.add("buscando");
-    setTimeout(function () { campoQ.focus(); }, 30);
+    cerrarMenu();
+    cerrarCajon();
+    var dividir = abierta && window.innerWidth >= 760;
+    buscaDividida = dividir; buscaFuera = false;
+    document.documentElement.style.setProperty("--busca-w", buscaAncho() + "px");
+    document.body.classList.add("busca-abierta");
+    document.body.classList.toggle("busca-dividida", dividir);
+    llenarBusca();
+    busca.scrollTop = 0;
+    busca.inert = false;
+    busca.classList.remove("fuera");
+    busca.classList.add("abierto");
+    if (!dividir) buscaVelo.classList.add("abierto");   // con una nota abierta no se oscurece nada
+    else reacomodar();
+    setTimeout(function () { buscaInput.focus({ preventScroll: true }); }, 60);
   }
   function cerrarBusqueda() {
-    campoQ.value = "";
+    cerrarBuscaMenu();
+    buscaInput.value = "";
     consulta = "";
-    cajaBusca.classList.remove("abierto", "tiene");
-    barraTop.classList.remove("buscando");
-    campoQ.blur();
-    dibujar(null, false, true, true);
+    limpiarFiltro();
+    var estabaDividida = buscaDividida;
+    buscaDividida = false; buscaFuera = false;
+    document.body.classList.remove("busca-abierta", "busca-dividida", "busca-arrastrando");
+    busca.classList.remove("abierto", "fuera"); buscaVelo.classList.remove("abierto");
+    busca.inert = true;
+    buscaInput.blur();
+    if (estabaDividida) reacomodar();
   }
+  buscaVelo.addEventListener("click", cerrarBusqueda);
+
+  // Pestaña con lupa al borde derecho (o al borde del cajón): solo se ve con una nota abierta
+  var buscaPestana = document.createElement("button");
+  buscaPestana.type = "button"; buscaPestana.className = "busca-pestana";
+  buscaPestana.title = "Buscar notas"; buscaPestana.setAttribute("aria-label", "Buscar notas");
+  buscaPestana.innerHTML = '<svg class="ic-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>'
+    + '<svg class="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  buscaPestana.addEventListener("click", function () { if (buscaAbierta()) cerrarBusqueda(); else abrirBusqueda(); });
+
+  /* ---- Segunda nota, al lado de la principal ---- */
+  ladoEl = document.createElement("section");
+  ladoEl.className = "hoja-lado vacio"; ladoEl.setAttribute("aria-label", "Segunda nota");
+  ladoEl.innerHTML = '<div class="lado-acciones"><input class="lado-titulo" type="text" placeholder="Título" aria-label="Título de la segunda nota" autocomplete="off">'
+    + '<button type="button" class="lado-btn lado-swap" title="Pasar a la nota principal" aria-label="Pasar a la nota principal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8"/></svg></button>'
+    + '<button type="button" class="lado-btn lado-x" title="Cerrar" aria-label="Cerrar segunda nota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
+    + '<div class="lado-cuerpo" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto de la segunda nota"></div>'
+    + '<div class="lado-zona"><span>Suelta aquí</span></div>';
+  var ladoTitulo = ladoEl.querySelector(".lado-titulo"), ladoCuerpo = ladoEl.querySelector(".lado-cuerpo");
+  var refCerrar = $("cerrar");   // la pestaña y la segunda nota van después del botón de cerrar (que debe quedar pegado a la nota)
+  refCerrar.parentNode.insertBefore(buscaPestana, refCerrar.nextSibling);
+  refCerrar.parentNode.insertBefore(ladoEl, buscaPestana.nextSibling);
+
+  function ponerTextoEn(el, t) {
+    el.textContent = "";
+    var l = String(t).split("\n");
+    l.forEach(function (x, i) {
+      if (i) el.appendChild(document.createElement("br"));
+      if (x) el.appendChild(document.createTextNode(x));
+    });
+    if (String(t).slice(-1) === "\n") el.appendChild(document.createElement("br"));
+  }
+  function mostrarLado(n) {
+    ladoId = n.id;
+    ladoTitulo.value = n.titulo || "";
+    var texto = n.cuerpo || "";
+    if (n.cuerpoRico) {
+      ladoCuerpo.innerHTML = limpiarHTML(n.cuerpoRico);
+      if (textoDe(ladoCuerpo) !== texto) ponerTextoEn(ladoCuerpo, texto);
+    } else ponerTextoEn(ladoCuerpo, texto);
+    ladoCuerpo.scrollTop = 0;
+    ladoEl.style.backgroundColor = fondoDe(n.color) || "";
+    ladoEl.style.borderColor = contornoDe(n.contorno) || "";
+    ladoEl.classList.remove("vacio");
+  }
+  function actualizarLado() {
+    var n = ladoId && buscar(ladoId);
+    if (!n) return;
+    n.titulo = ladoTitulo.value;
+    n.cuerpo = textoDe(ladoCuerpo);
+    var rico = ladoCuerpo.querySelector("b, i, u, s, strong, em, strike, del, span, font, hr, [style]") ? limpiarHTML(ladoCuerpo.innerHTML) : "";
+    if (/<(b|i|u|s|span|hr)[ >]/.test(rico)) n.cuerpoRico = rico; else delete n.cuerpoRico;
+    guardar();
+  }
+  ladoTitulo.addEventListener("input", actualizarLado);
+  ladoCuerpo.addEventListener("input", actualizarLado);
+  ladoCuerpo.addEventListener("paste", function (e) {
+    e.preventDefault();
+    var t = (e.clipboardData || window.clipboardData).getData("text/plain");
+    if (t) document.execCommand("insertText", false, t);
+  });
+  ladoCuerpo.addEventListener("drop", function (e) { e.preventDefault(); });
+  ladoTitulo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); ladoCuerpo.focus(); } });
+  // Se llama al cerrar la nota principal o la segunda
+  function cerrarLado() {
+    var n = ladoId && buscar(ladoId);
+    if (n && !(n.titulo || "").trim() && !(n.cuerpo || "").trim()) { notas = notas.filter(function (x) { return x !== n; }); guardar(); }
+    if (document.activeElement && ladoEl.contains(document.activeElement)) document.activeElement.blur();
+    ladoId = null; ladoZona = false;
+    ladoEl.classList.remove("visible", "zona", "sobre");
+    ladoEl.classList.add("vacio");
+    ladoEl.style.backgroundColor = ""; ladoEl.style.borderColor = "";
+  }
+  ladoEl.querySelector(".lado-x").addEventListener("click", function () { cerrarLado(); reacomodar(); });
+  ladoEl.querySelector(".lado-swap").addEventListener("click", function () {
+    if (!abierta || ocupado || !ladoId) return;
+    var idLado = ladoId, idMain = seleccionada;
+    cerrar(false);   // cierra la principal (y con ella la segunda) y luego se cruzan
+    setTimeout(function () {
+      var card = muro.querySelector('.nota[data-id="' + idLado + '"]');
+      abrir(idLado, card || $("lupa"));
+      var otra = buscar(idMain);
+      if (otra) setTimeout(function () { if (abierta && seleccionada === idLado) { mostrarLado(otra); reacomodar(); } }, reducir ? 80 : 560);
+    }, reducir ? 80 : 580);
+  });
+  // Coloca la segunda nota (o la esconde si no hay sitio)
+  function ubicarLado(r) {
+    if (!ladoEl) return;
+    if (!r) { ladoEl.classList.remove("visible"); return; }
+    if (!ladoEl.classList.contains("visible")) {
+      ladoEl.style.transition = "none";
+      ladoEl.style.top = r.top + "px"; ladoEl.style.left = r.left + "px";
+      ladoEl.style.width = r.width + "px"; ladoEl.style.height = r.height + "px";
+      void ladoEl.offsetWidth;
+      ladoEl.style.transition = "";
+      ladoEl.classList.add("visible");
+      return;
+    }
+    ladoEl.style.top = r.top + "px"; ladoEl.style.left = r.left + "px";
+    ladoEl.style.width = r.width + "px"; ladoEl.style.height = r.height + "px";
+  }
+  function ubicarCerrar(r) {
+    refCerrar.style.left = Math.max(2, r.left - 20) + "px";
+    refCerrar.style.top = Math.max(2, r.top - 9) + "px";
+  }
+
+  /* ---- Arrastrar una nota del cajón (mantenerla apretada un momento) hasta el lado de la nota abierta ---- */
+  var arrB = null, suprimirClic = false, MANTENER = 600;
+  function dividible() { return abierta && buscaDividida && window.innerWidth >= 760; }
+  busca.addEventListener("pointerdown", function (e) {
+    if (e.button > 0 || arrB) return;
+    var b = e.target.closest(".busca-nota");
+    if (!b || !dividible()) return;
+    var n = buscar(b.getAttribute("data-id"));
+    if (!n || n.id === seleccionada) return;
+    arrB = { b: b, fila: b.parentNode, n: n, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lev: false, fant: null, dx: 0, dy: 0, sobre: false };
+    arrB.fila.classList.add("sosteniendo");
+    arrB.t = setTimeout(levantarNota, MANTENER);
+  });
+  function moverFantasma() {
+    var a = arrB;
+    if (!a || !a.fant) return;
+    a.fant.style.left = (a.x - a.dx) + "px";
+    a.fant.style.top = (a.y - a.dy) + "px";
+    var g = geometria();
+    var sobre = !!g.side && a.x >= g.side.left - 24;
+    a.sobre = sobre;
+    ladoEl.classList.toggle("sobre", sobre);
+  }
+  function levantarNota() {
+    var a = arrB;
+    if (!a || !dividible()) { soltarNota(true); return; }
+    a.lev = true;
+    a.fila.classList.remove("sosteniendo");
+    var r = a.b.getBoundingClientRect();
+    var f = document.createElement("div");
+    f.className = "busca-fantasma";
+    f.setAttribute("aria-hidden", "true");
+    f.style.width = r.width + "px";
+    f.appendChild(a.b.cloneNode(true));
+    document.body.appendChild(f);
+    a.fant = f; a.dx = a.x - r.left; a.dy = a.y - r.top;
+    a.fila.classList.add("levantada");
+    // El cajón se esconde y a la derecha de la nota queda un hueco para soltarla
+    buscaFuera = true; ladoZona = true;
+    busca.classList.add("fuera");
+    document.body.classList.add("busca-arrastrando");
+    cerrarBuscaMenu();
+    ladoEl.classList.add("zona");
+    reacomodar();
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+    moverFantasma();
+  }
+  function soltarNota(cancelar) {
+    var a = arrB;
+    if (!a) return;
+    arrB = null;
+    clearTimeout(a.t);
+    a.fila.classList.remove("sosteniendo");
+    if (!a.lev) return;
+    suprimirClic = true; setTimeout(function () { suprimirClic = false; }, 80);
+    a.fila.classList.remove("levantada");
+    document.body.classList.remove("busca-arrastrando");
+    ladoEl.classList.remove("sobre");
+    var f = a.fant;
+    if (f) {
+      f.style.transition = "opacity .22s, transform .22s";
+      f.style.opacity = "0"; f.style.transform = "scale(.96)";
+      setTimeout(function () { f.remove(); }, 260);
+    }
+    if (!cancelar && a.sobre && abierta) {
+      mostrarLado(a.n);
+      ladoZona = false;
+      ladoEl.classList.remove("zona");
+      cerrarBusqueda();   // el cajón se cierra y las dos notas se reparten la pantalla
+    } else {
+      ladoZona = false; buscaFuera = false;
+      ladoEl.classList.remove("zona");
+      busca.classList.remove("fuera");
+      reacomodar();       // la nota vuelve a su sitio, a la izquierda del cajón
+    }
+  }
+  document.addEventListener("pointermove", function (e) {
+    var a = arrB;
+    if (!a || e.pointerId !== undefined && a.pid !== undefined && e.pointerId !== a.pid) return;
+    a.x = e.clientX; a.y = e.clientY;
+    if (!a.lev) {
+      if (Math.abs(a.x - a.x0) + Math.abs(a.y - a.y0) > 8) { clearTimeout(a.t); a.fila.classList.remove("sosteniendo"); arrB = null; }
+      return;
+    }
+    moverFantasma();
+  });
+  document.addEventListener("pointerup", function () { soltarNota(false); });
+  document.addEventListener("pointercancel", function () { soltarNota(true); });
+  document.addEventListener("touchmove", function (e) { if (arrB && arrB.lev && e.cancelable) e.preventDefault(); }, { passive: false });
+  // Después de arrastrar no debe contar como toque sobre la fila
+  busca.addEventListener("click", function (e) { if (suprimirClic) { e.stopPropagation(); e.preventDefault(); } }, true);
+  // Esc: suelta lo que se arrastra o cierra el cajón antes que cualquier otra cosa (también con una nota abierta debajo)
+  window.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (arrB && arrB.lev) { soltarNota(true); e.stopImmediatePropagation(); e.preventDefault(); return; }
+    if (buscaAbierta()) { cerrarBusqueda(); e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+
   $("lupa").addEventListener("mousedown", function (e) { e.preventDefault(); });
   $("lupa").addEventListener("click", function () {
-    if (enEtq) transicion(cerrarEtq, 1);
-    if (!cajaBusca.classList.contains("abierto")) abrirBusqueda();
-    else if (!campoQ.value) cerrarBusqueda();
-    else campoQ.focus();
+    if (buscaAbierta()) cerrarBusqueda(); else abrirBusqueda();
   });
-  $("limpiar").addEventListener("mousedown", function (e) { e.preventDefault(); });
-  $("limpiar").addEventListener("click", function () {
-    campoQ.value = "";
-    consulta = "";
-    cajaBusca.classList.remove("tiene");
-    campoQ.focus();
-    dibujar(null, false, true, true);
-  });
-  campoQ.addEventListener("input", function () {
-    consulta = campoQ.value;
-    cajaBusca.classList.toggle("tiene", !!consulta);
-    dibujar(null, false, true, true);
-  });
-  campoQ.addEventListener("blur", function () {
-    if (cajaBusca.classList.contains("abierto") && !campoQ.value) cerrarBusqueda();
+  buscaInput.addEventListener("input", function () { busca.scrollTop = 0; llenarBusca(); });
+  buscaInput.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var primera = buscaLista.querySelector(".busca-nota");
+    if (primera) { e.preventDefault(); primera.click(); }
   });
 
   // Ctrl+Z deshace; Ctrl+Y o Ctrl+Shift+Z rehace (Cmd en Mac). Mientras escribes lo maneja el navegador
@@ -5140,7 +5699,7 @@
     });
     if (notas.length && !confirm("Se reemplazarán tus " + notas.length + " notas actuales (y sus audios) por las " + limpias.length +
       " del archivo, que trae " + audiosNuevos.length + " audios. ¿Continuar?")) return;
-    if (consulta) cerrarBusqueda();
+    if (consulta || buscaAbierta()) cerrarBusqueda();
     soltarAudio();
     pararTodo();
     notas = limpias;
@@ -5715,7 +6274,7 @@
   function abrirEtq() {
     if (abierta || ocupado) return;
     if (!hayEtiquetas()) return;   // todavía no hay etiquetas: se queda en las notas
-    if (consulta || cajaBusca.classList.contains("abierto")) cerrarBusqueda();
+    if (consulta || buscaAbierta()) cerrarBusqueda();
     cerrarMenu();
     enEtq = true;
     datosFiltros = null;   // al volver al muro, los filtros ya salen al día
@@ -6566,7 +7125,7 @@
     if (cfgAbierta()) { e.stopPropagation(); e.preventDefault(); cerrarCfg(); return; }
     if (menuOp.classList.contains("visible")) { e.stopPropagation(); e.preventDefault(); cerrarMenuOp(); return; }
     var libre = !abierta && !menuVisible && !(arr && arr.moviendo) && !(arrP && arrP.moviendo)
-      && !cajaBusca.classList.contains("abierto")
+      && !buscaAbierta()
       && !cajon.classList.contains("abierto")   // con el archivo abierto, Esc lo cierra primero
       && !menuPista.classList.contains("visible") && !menuFoto.classList.contains("visible");
     if (libre) { e.stopPropagation(); e.preventDefault(); abrirCfg(); }
@@ -6585,10 +7144,11 @@
     if (menuPista.classList.contains("visible")) { cerrarMenuPista(); return true; }
     if (menuFoto.classList.contains("visible")) { cerrarMenuFoto(); return true; }
     if (menuVisible) { cerrarMenu(); return true; }
+    if (buscaAbierta()) { cerrarBusqueda(); return true; }    // el cajón de búsqueda puede estar sobre una nota
     if (abierta) { cerrar(false); return true; }              // editor -> pantalla anterior (álbum o notas)
     if (ocupado || enTransicion) return true;                 // animando: se ignora
     if (cajon.classList.contains("abierto")) { cerrarCajon(); return true; }
-    if (cajaBusca.classList.contains("abierto")) { cerrarBusqueda(); return true; }
+    if (buscaAbierta()) { cerrarBusqueda(); return true; }
     if (enEtq && enAlbum) { transicion(cerrarAlbum, -1); return true; }   // álbum -> lista de etiquetas
     if (enEtq) { transicion(function () { filtroEtq = ""; cerrarEtq(); }, 1); return true; }   // etiquetas -> notas
     if (enArchivo) { transicion(function () { cambiarVista(false); }, -1); return true; }
