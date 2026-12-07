@@ -490,6 +490,9 @@
   .insignias .sonido, .pe-extras .sonido { position: static; flex: none; }
   .insignias .sonido { width: 26px; height: 34px; }
   .insignias .sonido svg { width: 17px; height: 17px; }
+  /* Audio de Telegram: el logo de Telegram, pequeño y discreto (solo señala que la nota tiene un audio de Telegram); sustituye al icono de enlace y a la nota musical */
+  .sonido.tg-icono svg { width: 13px; height: 13px; opacity: .75; }
+  .insignias .sonido.tg-icono svg { width: 15px; height: 15px; }
   .nota .reaccion.pop { animation: reaccion-pop .38s var(--curva); }
   @keyframes reaccion-pop { 0% { transform: scale(0); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
   /* Al pasar sobre Borrar o Duplicar: un brillo suave detrás de la nota (sin contorno, para no confundirse con los colores) */
@@ -2198,6 +2201,9 @@
     return lista;
   }
   function enlacesDe(texto) { return ubicarEnlaces(texto).map(function (x) { return x.url; }); }
+  // Los enlaces de audio de Telegram (t.me/c/...) no llevan icono de enlace: su icono es el de reproducir
+  function esEnlaceTg(u) { return /t\.me\/c\/\d+\/(?:\d+\/)?\d+/i.test(u); }
+  function enlacesVisibles(texto) { return enlacesDe(texto).filter(function (u) { return !esEnlaceTg(u); }); }
   function abrirURL(u) { window.open(u, "_blank", "noopener,noreferrer"); }
   // Icono de audio (nota musical): aparece cuando la nota tiene un audio subido
   function crearSonido() {
@@ -2205,6 +2211,14 @@
     e.className = "sonido";
     e.title = "Tiene audio";
     e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="18" r="4"/><path d="M12 18V2l7 4"/></svg>';
+    return e;
+  }
+  // Audio de Telegram: el logo de Telegram en lugar del icono de enlace y de la nota musical (solo señala; no se toca)
+  function crearSonidoTg() {
+    var e = document.createElement("i");
+    e.className = "sonido tg-icono";
+    e.title = "Audio de Telegram";
+    e.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>';
     return e;
   }
   // En la tarjeta va a la izquierda de todo lo que ya hay arriba a la derecha; si no hay nada, en la esquina
@@ -2219,8 +2233,10 @@
       card.style.removeProperty("--izq");
       return;
     }
+    var conTg = !!tgDeNota(n);
+    if (e && e.classList.contains("tg-icono") !== conTg) { e.remove(); e = null; }   // se agregó o se quitó el enlace de Telegram
     var nuevoS = !e;
-    if (!e) { e = crearSonido(); card.appendChild(e); }
+    if (!e) { e = conTg ? crearSonidoTg() : crearSonido(); card.appendChild(e); }
     var enl = card.querySelector(":scope > .enlace");
     var der = 16 + (card.querySelector(":scope > .reaccion") ? 26 : 0) + (enl ? (enl.classList.contains("varios") ? 36 : 26) : 0) + (card.querySelector(":scope > .aro") ? 26 : 0);
     e.style.right = der + "px";
@@ -2349,7 +2365,7 @@
       pintarNota(b, n);
       ponerChips(b, n);
       if (n.reaccion) b.appendChild(crearInsignia(n.reaccion, false));
-      var enlaces = enlacesDe((n.titulo || "") + "\n" + (n.cuerpo || ""));
+      var enlaces = enlacesVisibles((n.titulo || "") + "\n" + (n.cuerpo || ""));
       if (enlaces.length) b.appendChild(crearEnlace(enlaces));
       posSonido(b);
       b.addEventListener("click", function () {
@@ -2532,11 +2548,11 @@
       fila.appendChild(pista);
       requestAnimationFrame(function () { carrusel(fila, fila.firstChild, true); });
     }
-    var lista = enlacesAbiertos().map(function (x) { return x.url; });
+    var lista = enlacesAbiertos().map(function (x) { return x.url; }).filter(function (u) { return !esEnlaceTg(u); });
     if (lista.length) caja.appendChild(crearEnlace(lista, true));
     if (n && n.reaccion) caja.appendChild(crearInsignia(n.reaccion, false));
     if (progresoDe(n)) { var aro = crearAro(); actualizarAro(aro, progresoDe(n)); caja.insertBefore(aro, caja.firstChild); }
-    if (suena(n)) caja.insertBefore(crearSonido(), caja.firstChild);
+    if (suena(n)) caja.insertBefore(tgDeNota(n) ? crearSonidoTg() : crearSonido(), caja.firstChild);
     insId = seleccionada;
     if (previos) {
       var kViejas = previos.map(claveIcono);
@@ -2610,7 +2626,7 @@
     a.style.left = xa + "px"; a.style.top = ya + "px";
   }
   function irAEnlace(i) {
-    var lista = enlacesAbiertos();
+    var lista = enlacesAbiertos().filter(function (x) { return !esEnlaceTg(x.url); });
     if (!abierta || !lista.length) return;
     actualEnlace = i % lista.length;   // después del último vuelve al primero
     marcado = lista[actualEnlace];
@@ -5300,8 +5316,20 @@
     fila.appendChild(b);
     return fila;
   }
-  // Filtros del cajón (se borran al cerrarlo)
+  // Filtros del cajón (se recuerdan siempre; solo se borran con el botón de reiniciar)
+  var CLAVE_FILTRO = "notas-busca-filtros-v1";
   var buscaFiltro = { estado: "todas", etiqueta: "", audio: false, enlace: false, emoji: false };
+  try {
+    var filtroGuardado = JSON.parse(localStorage.getItem(CLAVE_FILTRO) || "null");
+    if (filtroGuardado && typeof filtroGuardado === "object") {
+      if (["todas", "activas", "archivadas"].indexOf(filtroGuardado.estado) >= 0) buscaFiltro.estado = filtroGuardado.estado;
+      if (typeof filtroGuardado.etiqueta === "string") buscaFiltro.etiqueta = filtroGuardado.etiqueta;
+      buscaFiltro.audio = filtroGuardado.audio === true;
+      buscaFiltro.enlace = filtroGuardado.enlace === true;
+      buscaFiltro.emoji = filtroGuardado.emoji === true;
+    }
+  } catch (e) {}
+  function guardarFiltro() { try { localStorage.setItem(CLAVE_FILTRO, JSON.stringify(buscaFiltro)); } catch (e) {} }
   function filtrosActivos() {
     var f = buscaFiltro;
     return (f.estado !== "todas" ? 1 : 0) + (f.etiqueta ? 1 : 0) + (f.audio ? 1 : 0) + (f.enlace ? 1 : 0) + (f.emoji ? 1 : 0);
@@ -5360,6 +5388,7 @@
       grupo("Ocultas", res.filter(function (r) { var e = etiquetasDe(r.n); return e.length && e.every(function (t) { return ocultaEnAlbum(r.n, t); }); }));
     } else res.forEach(function (r) { buscaLista.appendChild(filaBusca(r)); });
     var nf = filtrosActivos();
+    guardarFiltro();
     buscaFiltrarEl.textContent = nf ? "Filtrar · " + nf : "Filtrar";
     buscaFiltrarEl.classList.toggle("activo", !!nf);
     buscaReiniciarEl.hidden = !nf;   // solo aparece si algún filtro se movió de su valor predeterminado
@@ -5530,7 +5559,6 @@
     cerrarBuscaMenu();
     buscaInput.value = "";
     consulta = "";
-    limpiarFiltro();
     var estabaDividida = buscaDividida;
     buscaDividida = false; buscaFuera = false;
     document.body.classList.remove("busca-abierta", "busca-dividida", "busca-arrastrando");
@@ -6285,10 +6313,10 @@
       otras.forEach(function (x) { et.appendChild(etiquetaVisual(x)); });
       caja.appendChild(et);
     }
-    if (suena(n)) caja.appendChild(crearSonido()); else if (tiene.sonido) hueco("sonido");
+    if (suena(n)) caja.appendChild(tgDeNota(n) ? crearSonidoTg() : crearSonido()); else if (tiene.sonido) hueco("sonido");
     var v = progresoDe(n);
     if (v) { var aro = crearAro(); actualizarAro(aro, v); caja.appendChild(aro); } else if (tiene.aro) hueco("aro");
-    var enlaces = enlacesDe((n.titulo || "") + "\n" + (n.cuerpo || ""));
+    var enlaces = enlacesVisibles((n.titulo || "") + "\n" + (n.cuerpo || ""));
     if (enlaces.length) caja.appendChild(crearEnlace(enlaces, false, fila)); else if (tiene.enlace) hueco("enlace");
     return caja;
   }
@@ -6410,7 +6438,7 @@
       archivo: lista.some(function (n) { return n.archivada; }),
       sonido: lista.some(suena),
       aro: lista.some(function (n) { return progresoDe(n) > 0; }),
-      enlace: lista.some(function (n) { return enlacesDe((n.titulo || "") + "\n" + (n.cuerpo || "")).length > 0; }),
+      enlace: lista.some(function (n) { return enlacesVisibles((n.titulo || "") + "\n" + (n.cuerpo || "")).length > 0; }),
       reaccion: lista.some(function (n) { return !!n.reaccion; })
     };
     lista.forEach(function (n, i) {
