@@ -1699,6 +1699,7 @@
   function guardar() {
     try { localStorage.setItem(CLAVE, JSON.stringify(notas)); } catch (e) {}
     if (sonando) revisarSonando();
+    try { tgmProgramar(); } catch (e) {}   // marca en Telegram los audios nuevos (con calma)
   }
   /* ---- Papelera: las notas borradas se guardan 30 días antes de eliminarse de verdad ----
      Vive solo en este dispositivo (no se sincroniza). Al borrar, la nota sale de `notas` igual que siempre
@@ -2895,6 +2896,168 @@
     });
   }
 
+  /* ---- Memoria de audios de Telegram (para oírlos sin conexión) ----
+     Un audio se guarda solo después de oírlo unos segundos (no al abrir la nota ni al saltarlo). Vive en su propia base,
+     separada de los audios subidos, y se limpia sola: tope de tamaño, desuso y enlaces que ya no están en ninguna nota.
+     Todo es "lo que se pueda": si algo falla, el audio suena desde Telegram como siempre. */
+  var TGC_MAX = 150 * 1024 * 1024, TGC_DIAS = 30, TGC_ESCUCHA = 8, TGC_POR_ARCHIVO = 25 * 1024 * 1024;
+  var tgcDb = null, tgcBajando = false, tgcFallos = 0, tgcSabe = {};
+  function tgcBd() {
+    if (!tgcDb) tgcDb = new Promise(function (ok, mal) {
+      var r = indexedDB.open("notas-tg-cache", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("b"); r.result.createObjectStore("m"); };   // b: el audio · m: ficha pequeña (último uso y tamaño)
+      r.onsuccess = function () { var d = r.result; d.onversionchange = function () { d.close(); tgcDb = null; }; ok(d); };
+      r.onerror = function () { tgcDb = null; mal(r.error); };
+    });
+    return tgcDb;
+  }
+  // El audio guardado (o null). Al leerlo anota que se usó hoy. Nunca rechaza.
+  function tgcLeer(clave) {
+    return tgcBd().then(function (db) {
+      return new Promise(function (ok) {
+        var t = db.transaction(["b", "m"], "readwrite"), q = t.objectStore("b").get(clave), blob = null;
+        q.onsuccess = function () {
+          blob = q.result && q.result.size ? q.result : null;
+          if (!blob) return;
+          var ms = t.objectStore("m"), g = ms.get(clave);
+          g.onsuccess = function () { var f = g.result || { n: blob.size }; f.t = Date.now(); ms.put(f, clave); };
+        };
+        t.oncomplete = function () { if (blob) tgcSabe[clave] = true; ok(blob); };
+        t.onerror = t.onabort = function () { ok(null); };
+      });
+    }).catch(function () { return null; });
+  }
+  function tgcBorrar(claves) {
+    claves.forEach(function (k) { delete tgcSabe[k]; });
+    return tgcBd().then(function (db) {
+      return new Promise(function (ok) {
+        var t = db.transaction(["b", "m"], "readwrite");
+        claves.forEach(function (k) { t.objectStore("b").delete(k); t.objectStore("m").delete(k); });
+        t.oncomplete = t.onerror = t.onabort = function () { ok(); };
+      });
+    }).catch(function () {});
+  }
+  // Quita lo que sobra: lo que lleva mucho sin oírse, lo que ya no está en ninguna nota y, si aún se pasa del tope, lo más viejo
+  function tgcLimpiar() {
+    return tgcBd().then(function (db) {
+      return new Promise(function (ok) {
+        var fichas = [], t = db.transaction("m", "readonly"), c = t.objectStore("m").openCursor();
+        c.onsuccess = function () { var x = c.result; if (x) { fichas.push({ k: x.key, t: +x.value.t || 0, n: +x.value.n || 0 }); x.continue(); } };
+        t.oncomplete = function () { ok(fichas); };
+        t.onerror = t.onabort = function () { ok([]); };
+      });
+    }).then(function (fichas) {
+      var ahora = Date.now(), enNotas = {}, borrar = [], resto = [], hayNotas = notas.length > 0;
+      var reg = function (n) { if (n) enlacesTg((n.titulo || "") + "\n" + (n.cuerpo || "")).forEach(function (e) { enNotas[e.clave] = true; }); };
+      notas.forEach(reg);
+      papelera.forEach(function (x) { reg(x && x.nota); });   // una nota en la papelera conserva su audio hasta que se elimine
+      fichas.forEach(function (f) {
+        var sinUso = ahora - f.t;
+        // El "sin nota" espera un día de margen y no se aplica si aún no hay notas cargadas (p. ej. sincronizando)
+        if (sinUso > TGC_DIAS * DIA_MS || (hayNotas && !enNotas[f.k] && sinUso > DIA_MS)) borrar.push(f.k); else resto.push(f);
+      });
+      var total = resto.reduce(function (s, f) { return s + f.n; }, 0);
+      resto.sort(function (a, b) { return a.t - b.t; });
+      while (total > TGC_MAX && resto.length) { var v = resto.shift(); total -= v.n; borrar.push(v.k); }
+      return borrar.length ? tgcBorrar(borrar) : null;
+    }).catch(function () {});
+  }
+  // Descarga el audio (de la dirección que ya está sonando) y lo guarda. De uno en uno. Devuelve si empezó.
+  function tgcGuardar(clave, url) {
+    if (tgcBajando || tgcFallos >= 2 || tgcSabe[clave] || !/^https:\/\/api\.telegram\.org\/file\//.test(url || "")) return false;
+    tgcBajando = true;
+    fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("http");
+      var esperado = +r.headers.get("content-length") || 0;
+      return r.blob().then(function (b) { if (esperado && b.size !== esperado) throw new Error("incompleto"); return b; });
+    }).then(function (blob) {
+      if (!blob.size || blob.size > TGC_POR_ARCHIVO) throw new Error("tamaño");
+      return tgcBd().then(function (db) {
+        return new Promise(function (ok, mal) {
+          var t = db.transaction(["b", "m"], "readwrite");
+          t.objectStore("b").put(blob, clave);
+          t.objectStore("m").put({ t: Date.now(), n: blob.size }, clave);
+          t.oncomplete = function () { ok(); };
+          t.onerror = t.onabort = function () { mal(t.error); };
+        });
+      });
+    }).then(function () { tgcSabe[clave] = true; tgcFallos = 0; return tgcLimpiar(); })
+      .catch(function () { tgcFallos++; })   // dos fallos seguidos: no se insiste más en esta sesión
+      .then(function () { tgcBajando = false; });
+    return true;
+  }
+  setTimeout(function () { try { tgcLimpiar(); } catch (e) {} }, 20000);   // limpieza al abrir la app, sin estorbar el arranque
+
+  /* ---- Marca en Telegram: "este audio ya está en una nota" ----
+     Pone una reacción en el mensaje original de cada audio de Telegram que aparece en alguna nota, y la quita cuando ya no
+     está en ninguna (ni en la papelera). Un bot solo puede poner una reacción por mensaje. Lo ya marcado se anota en este
+     dispositivo, así que repetirlo es seguro: solo se hace lo que falta. Si algo falla, las notas no se enteran. */
+  var TGM_EMOJI = "\u270D", CLAVE_TGM = "notas-tg-marcas-v1";   // ✍ (está en la lista de reacciones que Telegram permite a los bots)
+  var tgmCorriendo = false, tgmPausa = false, tgmReloj = 0;
+  function tgmLeer() { return leerJSON(CLAVE_TGM); }
+  function tgmGuardar(m) { try { localStorage.setItem(CLAVE_TGM, JSON.stringify(m)); } catch (e) {} }
+  // Todos los audios de Telegram que están en alguna nota o en la papelera
+  function tgmPresentes() {
+    var h = {}, reg = function (n) { if (n) enlacesTg((n.titulo || "") + "\n" + (n.cuerpo || "")).forEach(function (e) { h[e.clave] = true; }); };
+    notas.forEach(reg);
+    papelera.forEach(function (x) { reg(x && x.nota); });
+    return h;
+  }
+  // Qué falta: poner la marca a los nuevos y quitarla a los que llevan más de un día fuera de toda nota
+  function tgmPendientes() {
+    var m = tgmLeer(), h = tgmPresentes(), cola = [], ahora = Date.now(), cambio = false;
+    Object.keys(h).forEach(function (k) {
+      if (!m[k]) cola.push({ k: k, poner: true });
+      else if (m[k].a) { delete m[k].a; cambio = true; }   // volvió a estar en una nota
+    });
+    // Sin notas cargadas (p. ej. mientras sincroniza) no se quita nada
+    if (notas.length) Object.keys(m).forEach(function (k) {
+      if (h[k]) return;
+      if (!m[k].a) { m[k].a = ahora; cambio = true; }
+      else if (ahora - m[k].a > DIA_MS) cola.push({ k: k, poner: false });
+    });
+    if (cambio) tgmGuardar(m);
+    return cola;
+  }
+  function tgmEjecutar() {
+    if (tgmCorriendo || tgmPausa) return;
+    var c = tgConfig();
+    if (!c.token) return;
+    var cola = tgmPendientes();
+    if (!cola.length) return;
+    tgmCorriendo = true;
+    var sig = function () {
+      var x = cola.shift();
+      if (!x) { tgmCorriendo = false; return; }
+      var g0 = tgmLeer(), partes = x.k.split("/");
+      var listo = function (estado) {   // estado 1: marcado · 2: imposible (no se insiste)
+        var g = tgmLeer();
+        if (x.poner) g[x.k] = { s: estado }; else delete g[x.k];
+        tgmGuardar(g);
+        setTimeout(sig, 1200);   // sin prisa: Telegram limita las peticiones
+      };
+      if (!x.poner && g0[x.k] && g0[x.k].s === 2) { listo(2); return; }
+      tgApi(c.token, "setMessageReaction", {
+        chat_id: "-100" + partes[0], message_id: partes[1],
+        reaction: x.poner ? JSON.stringify([{ type: "emoji", emoji: TGM_EMOJI }]) : "[]"
+      }).then(function () { listo(1); }, function (err) {
+        var msg = (err && err.message) || "", espera = /retry after (\d+)/i.exec(msg);
+        if (espera) { tgmCorriendo = false; setTimeout(tgmEjecutar, (+espera[1] + 1) * 1000); return; }   // Telegram pide esperar
+        if (/No existe ese mensaje/.test(msg)) { listo(2); return; }   // el mensaje ya no existe
+        if (/not modified/i.test(msg)) { listo(1); return; }
+        tgmCorriendo = false;
+        if (!/Sin conexión/.test(msg)) tgmPausa = true;   // otro fallo (sin permiso, reacciones apagadas…): no se insiste en esta sesión
+      });
+    };
+    sig();
+  }
+  function tgmProgramar(ms) {
+    clearTimeout(tgmReloj);
+    tgmReloj = setTimeout(function () { try { tgmEjecutar(); } catch (e) { tgmCorriendo = false; } }, ms || 5000);
+  }
+  tgmProgramar(25000);   // al abrir la app, ya con todo cargado
+  window.addEventListener("online", function () { tgmProgramar(3000); });
+
   var beatClave = "", audioEl = null;
   /* ---- Reproductor global: un audio que ya se puso a sonar sigue aunque se cierre la nota ----
      Cada "pista" es { id (nota), tg (enlace de Telegram, o null si es el archivo subido), au }. Solo "sonando" sobrevive. */
@@ -2909,7 +3072,11 @@
       p.au.addEventListener(ev, function () {
         if (p.muerta) return;
         if (ev === "timeupdate" && p.au.currentTime) p.pos = p.au.currentTime;
+        if (ev === "timeupdate" && p.tg && !p.deCache && !p.guardado && !p.au.paused && p.au.currentTime > TGC_ESCUCHA) {
+          if (tgcGuardar(p.tg.clave, p.au.currentSrc || p.au.src)) p.guardado = true;
+        }
         if (ev === "play") { p.aviso = ""; tomar(p); }
+        if (ev === "error" && p.deCache) { tgcBorrar([p.deCache]); p.deCache = ""; }   // copia guardada dañada: se descarta
         if (ev === "error" && p.tg) { p.aviso = "No sonó. Toca play otra vez"; p.quiere = false; }
         avisarPista(p);
         vigilarAvance(p, ev);
@@ -2942,7 +3109,13 @@
   function cargarPista(p) {
     if (p.cargando) return p.cargando;
     if (p.tg) { p.aviso = "Cargando…"; avisarPista(p); }
-    var origen = p.tg ? tgDireccion(p.tg) : bdOp("readonly", function (st) { return st.get(p.id); }).then(function (v) {
+    var origen = p.tg ? tgcLeer(p.tg.clave).then(function (b) {
+      if (!b) { p.deCache = ""; return tgDireccion(p.tg); }
+      if (p.muerta) return "";
+      if (p.url) URL.revokeObjectURL(p.url);
+      p.url = URL.createObjectURL(b); p.deCache = p.tg.clave;
+      return p.url;
+    }) : bdOp("readonly", function (st) { return st.get(p.id); }).then(function (v) {
       if (!v) throw new Error("No se encontró el audio");
       if (p.muerta) return "";
       p.url = URL.createObjectURL(v);
