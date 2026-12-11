@@ -57,6 +57,27 @@
   .cfg-conf-no { border: 1px solid var(--borde); background: none; color: var(--texto); }
   .cfg-conf-si { border: 1px solid #222; background: #222; color: #fff; }
   body.oscuro .cfg-conf-si { border-color: #fff; background: #fff; color: #111; }
+  /* Papelera: botón junto a "Cerrar Notas" y su panel (mismo estilo que la confirmación de cerrar) */
+  .cfg-pie { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; }
+  .cfg-papelera { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 11px 24px; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie); color: var(--texto); font-size: .95rem; font-weight: 700; white-space: nowrap; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.35); transition: transform .12s, box-shadow .12s; }
+  .cfg-papelera:hover { box-shadow: 0 10px 32px rgba(0,0,0,.45); }
+  .cfg-papelera:active { transform: scale(.96); }
+  .cfg-papelera svg { flex: none; width: 17px; height: 17px; }
+  .cfg-pap { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; transition: opacity .18s, visibility 0s .18s; }
+  .cfg-pap.visible { opacity: 1; visibility: visible; transition: opacity .18s, visibility 0s; }
+  .cfg-pap-caja { width: min(460px, 100%); max-height: min(640px, 100%); overflow: auto; padding: 22px 22px 16px; background: var(--superficie); border: var(--grosor) solid var(--borde); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.35); transform: scale(.94); transition: transform .25s var(--curva); scrollbar-width: none; }
+  .cfg-pap-caja::-webkit-scrollbar { display: none; }
+  .cfg-pap.visible .cfg-pap-caja { transform: none; }
+  .pap-aviso { margin: 0 0 6px; font-size: .85rem; color: var(--texto-suave); }
+  .pap-fila { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--borde); }
+  .pap-info { flex: 1; min-width: 0; }
+  .pap-tit { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .pap-dias { display: block; font-size: .8rem; color: var(--texto-suave); }
+  .pap-fila button { flex: none; padding: 7px 14px; border: 1px solid var(--borde); border-radius: 999px; background: none; color: var(--texto); font-size: .85rem; font-weight: 600; cursor: pointer; }
+  .pap-fila .pap-quitar { color: #ff3b30; }
+  .pap-vacia { margin: 0; padding: 22px 0 14px; text-align: center; color: var(--texto-suave); }
+  .pap-vaciar { display: block; width: 100%; margin-top: 6px; padding: 10px 0; border: 1px solid var(--borde); border-radius: 999px; background: none; color: #ff3b30; font-size: .9rem; font-weight: 600; cursor: pointer; }
+  .pap-vaciar[hidden] { display: none; }
   .cfg-fondo.visible .cfg-panel { transform: none; }
   .cfg-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .cfg-cab h2 { margin: 0; font-size: 1.3rem; }
@@ -100,6 +121,17 @@
   .nota.entra { animation: entrada .55s var(--curva) backwards; animation-delay: calc(var(--i) * 55ms); }
   .nota b { display: block; margin-bottom: 6px; font-size: 1.2rem; overflow-wrap: anywhere; }
   .nota span { display: block; line-height: 1.45; max-height: calc(1.45em * 10); overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--texto-suave); font-size: .95rem; }
+  /* División continua en la tarjeta: la misma línea con desvanecido que se ve con la nota abierta (antes salía como "———") */
+  .nota i.div-linea { display: inline-block; width: 100%; height: 1.45em; vertical-align: top; font-style: normal;
+    background: linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.18)) no-repeat 0 50% / 100% 1px;
+    -webkit-mask-image: linear-gradient(to right, #000 0%, rgba(0,0,0,0.85) 6%, rgba(0,0,0,0.64) 13.5%, rgba(0,0,0,0.45) 21%, rgba(0,0,0,0.3) 28.5%, rgba(0,0,0,0.19) 36%, rgba(0,0,0,0.11) 43.5%, rgba(0,0,0,0.055) 51%, rgba(0,0,0,0.02) 58.5%, rgba(0,0,0,0) 66%);
+    mask-image: linear-gradient(to right, #000 0%, rgba(0,0,0,0.85) 6%, rgba(0,0,0,0.64) 13.5%, rgba(0,0,0,0.45) 21%, rgba(0,0,0,0.3) 28.5%, rgba(0,0,0,0.19) 36%, rgba(0,0,0,0.11) 43.5%, rgba(0,0,0,0.055) 51%, rgba(0,0,0,0.02) 58.5%, rgba(0,0,0,0) 66%); }
+  body.oscuro .nota i.div-linea { background-image: linear-gradient(rgba(255,255,255,.21), rgba(255,255,255,.21)); }
+  /* División "punteada" en la tarjeta: las mismas rayitas que con la nota abierta (antes salía como "· · · · ·") */
+  .nota i.div-linea.punteada { background: linear-gradient(to right, rgba(0,0,0,.14) 8px, transparent 8px) 0 50% / 14px 2px repeat-x;
+    -webkit-mask-image: none; mask-image: none; }
+  .nota i.div-linea.final { -webkit-mask-image: none; mask-image: none; }   /* "Final": línea simple de lado a lado */
+  body.oscuro .nota i.div-linea.punteada { background-image: linear-gradient(to right, rgba(255,255,255,.16) 8px, transparent 8px); }
   /* Búsqueda: las notas archivadas salen aparte, bajo su propio título (como en Keep) */
   .muro.con-grupos { flex-direction: column; align-items: stretch; gap: 0; }
   .grupo { display: flex; gap: 14px; align-items: flex-start; }
@@ -975,17 +1007,46 @@
   body.oscuro .cuerpo hr { border-top-color: rgba(255,255,255,.16); }
   .cuerpo hr { transition: border-color .15s, opacity .15s; }
   .cuerpo hr[data-estilo="punteada"] { border-top-style: dotted; border-top-width: 2px; margin-bottom: -2px; }
+  /* Línea continua: llena solo al inicio y se desvanece largo y suave hacia la derecha, un pelito más fina.
+     Es solo estilo (no cambia el contenido), así que también aplica a las divisiones que ya estaban en tus notas. */
+  .cuerpo hr:not([data-estilo]) {
+    border-top-color: rgba(0,0,0,.18);   /* un poco más marcada para que, ya más fina, a la izquierda se vea igual de firme */
+    transform: scaleY(.9);
+    -webkit-mask-image: linear-gradient(to right, #000 0%, rgba(0,0,0,0.85) 6%, rgba(0,0,0,0.64) 13.5%, rgba(0,0,0,0.45) 21%, rgba(0,0,0,0.3) 28.5%, rgba(0,0,0,0.19) 36%, rgba(0,0,0,0.11) 43.5%, rgba(0,0,0,0.055) 51%, rgba(0,0,0,0.02) 58.5%, rgba(0,0,0,0) 66%);
+    mask-image: linear-gradient(to right, #000 0%, rgba(0,0,0,0.85) 6%, rgba(0,0,0,0.64) 13.5%, rgba(0,0,0,0.45) 21%, rgba(0,0,0,0.3) 28.5%, rgba(0,0,0,0.19) 36%, rgba(0,0,0,0.11) 43.5%, rgba(0,0,0,0.055) 51%, rgba(0,0,0,0.02) 58.5%, rgba(0,0,0,0) 66%);
+    -webkit-mask-origin: border-box; mask-origin: border-box;
+    -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  }
+  body.oscuro .cuerpo hr:not([data-estilo]) { border-top-color: rgba(255,255,255,.21); }
+  /* Línea "Final": simple, de lado a lado, sin desvanecido (mismo color que la parte plena de la continua) */
+  .cuerpo hr[data-estilo="final"] { border-top-color: rgba(0,0,0,.18); }
+  body.oscuro .cuerpo hr[data-estilo="final"] { border-top-color: rgba(255,255,255,.21); }
   .pe-menu .div-estilos { display: flex; gap: 6px; padding: 2px 2px 8px; margin-bottom: 7px; border-bottom: 1px solid rgba(0,0,0,.1); }
   .pe-menu .div-estilos[hidden] { display: none; }
   body.oscuro .pe-menu .div-estilos { border-bottom-color: rgba(255,255,255,.1); }
+  /* Capa invisible detrás del menú de divisiones: mientras está abierto no se puede tocar ni seleccionar nada de abajo;
+     un clic fuera solo cierra el menú */
+  .div-bloqueo { position: fixed; inset: 0; z-index: 1000; display: none; }
+  .div-bloqueo.visible { display: block; }
+  .pe-menu .div-estilos.solo { padding-bottom: 2px; margin-bottom: 0; border-bottom: 0; }   /* al agregar: no hay "Borrar división" debajo */
   .pe-menu .div-estilos button.div-est { flex: 1; flex-direction: column; justify-content: center; gap: 4px; margin: 0; padding: 8px 6px 6px; font-size: .8rem; text-align: center; color: var(--texto-suave); }
   .pe-menu .div-estilos button.div-est::before { display: none; }
   .pe-menu .div-estilos button.div-est svg { width: 40px; height: 8px; stroke: currentColor; stroke-linecap: round; }
+  /* Icono de la continua: el desvanecido se marca más (y la raya es un poco más gruesa) para no confundirlo con "Final" */
+  .pe-menu .div-estilos button.div-est svg.ico-continua { -webkit-mask-image: linear-gradient(to right, #000 0%, #000 10%, rgba(0,0,0,0.5) 38%, rgba(0,0,0,0.15) 58%, rgba(0,0,0,0) 75%); mask-image: linear-gradient(to right, #000 0%, #000 10%, rgba(0,0,0,0.5) 38%, rgba(0,0,0,0.15) 58%, rgba(0,0,0,0) 75%); }
   .pe-menu .div-estilos button.div-est.activo { background: rgba(0,0,0,.08); color: var(--texto); }
   body.oscuro .pe-menu .div-estilos button.div-est.activo { background: rgba(255,255,255,.12); }
   .cuerpo hr.con-ancla { border-top-color: rgba(0,0,0,.32); }
   body.oscuro .cuerpo hr.con-ancla { border-top-color: rgba(255,255,255,.4); }
   .cuerpo hr.moviendo { opacity: .25; }
+  /* Línea "punteada" invertida: en vez de puntos se ven rayitas (8 px de raya, 6 px de hueco). Se dibujan como fondo
+     y el borde queda transparente, para poder elegir el largo de raya y hueco (mismos colores que antes). */
+  .cuerpo hr[data-estilo="punteada"] { --punto: rgba(0,0,0,.14); border-top: 2px solid transparent; margin-bottom: -2px;
+    background: linear-gradient(to right, var(--punto) 8px, transparent 8px) 0 0 / 14px 2px repeat-x; background-origin: border-box; }
+  body.oscuro .cuerpo hr[data-estilo="punteada"] { --punto: rgba(255,255,255,.16); border-top-color: transparent; }
+  .cuerpo hr[data-estilo="punteada"].con-ancla { --punto: rgba(0,0,0,.32); border-top-color: transparent; }
+  body.oscuro .cuerpo hr[data-estilo="punteada"].con-ancla { --punto: rgba(255,255,255,.4); border-top-color: transparent; }
   .div-ancla { position: fixed; z-index: 45; left: 0; top: 0; width: 34px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: rgba(255,255,255,.92); border: 1px solid rgba(0,0,0,.1); box-shadow: 0 2px 10px rgba(0,0,0,.18); color: #666; cursor: grab; touch-action: none; opacity: 0; visibility: hidden; transform: scale(.7); transition: opacity .15s, transform .2s var(--curva), visibility 0s .15s; }
   .div-ancla.visible { opacity: 1; visibility: visible; transform: scale(1); transition: opacity .15s, transform .2s var(--curva), visibility 0s; }
   .div-ancla svg { width: 18px; height: 9px; fill: currentColor; }
@@ -1240,7 +1301,10 @@
     </div>
     <div id="cfgLista"></div>
   </div>
-  <button type="button" class="cfg-salir" id="cfgSalir">Cerrar Notas</button>
+  <div class="cfg-pie">
+    <button type="button" class="cfg-salir" id="cfgSalir">Cerrar Notas</button>
+    <button type="button" class="cfg-papelera" id="cfgPapelera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 11v6M14 11v6"/></svg>Papelera</button>
+  </div>
   <div class="cfg-conf" id="cfgConf" role="alertdialog" aria-modal="true" aria-labelledby="cfgConfTit">
     <div class="cfg-conf-caja">
       <p class="cfg-conf-tit" id="cfgConfTit">¿Cerrar Notas?</p>
@@ -1248,6 +1312,19 @@
         <button type="button" class="cfg-conf-no" id="cfgConfNo">No</button>
         <button type="button" class="cfg-conf-si" id="cfgConfSi">Sí</button>
       </div>
+    </div>
+  </div>
+  <div class="cfg-pap" id="cfgPap" role="dialog" aria-modal="true" aria-labelledby="papTit">
+    <div class="cfg-pap-caja">
+      <div class="cfg-cab">
+        <h2 id="papTit">Papelera</h2>
+        <button class="icono" id="papCerrar" aria-label="Cerrar papelera" title="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <p class="pap-aviso">Las notas que borras se guardan aquí 30 días y luego se eliminan para siempre. La papelera es solo de este dispositivo.</p>
+      <div id="papLista"></div>
+      <button type="button" class="pap-vaciar" id="papVaciar">Vaciar papelera</button>
     </div>
   </div>
 </div>
@@ -1456,7 +1533,7 @@
   // Tamaños del botón de tamaño (relativos al texto normal)
   var TAM_GRANDE = "1.4em", TAM_CHICO = "0.8em";
   // Así se ve una división en el texto simple (tarjetas, búsqueda)
-  var DIVISION = "———", DIVISION_PUNTOS = "· · · · ·";
+  var DIVISION = "———", DIVISION_PUNTOS = "· · · · ·", DIVISION_FINAL = "━━━━━";
   var ETIQ_FMT = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u", S: "s", STRIKE: "s", DEL: "s", DIV: "div", P: "div" };
   // Texto plano de lo que hay escrito (saltos de línea incluidos)
   function textoDe(el) {
@@ -1467,7 +1544,7 @@
         if (c.nodeType === 3) out += c.data;
         else if (c.nodeType === 1) {
           if (c.nodeName === "BR") { out += "\n"; continue; }
-          if (c.nodeName === "HR") { linea(); out += (c.getAttribute("data-estilo") === "punteada" ? DIVISION_PUNTOS : DIVISION) + "\n"; continue; }
+          if (c.nodeName === "HR") { var est = c.getAttribute("data-estilo"); linea(); out += (est === "punteada" ? DIVISION_PUNTOS : est === "final" ? DIVISION_FINAL : DIVISION) + "\n"; continue; }
           var bloque = /^(DIV|P|LI|H[1-6])$/.test(c.nodeName);
           if (bloque) linea();
           ir(c);
@@ -1493,7 +1570,8 @@
         if (nm === "BR") { destino.appendChild(document.createElement("br")); continue; }
         if (nm === "HR") {
           var h = document.createElement("hr");
-          if (c.getAttribute("data-estilo") === "punteada") h.setAttribute("data-estilo", "punteada");
+          var estH = c.getAttribute("data-estilo");
+          if (estH === "punteada" || estH === "final") h.setAttribute("data-estilo", estH);
           destino.appendChild(h);
           continue;
         }
@@ -1607,8 +1685,12 @@
       if (paso[sentido]() === false) continue;   // ese paso ya no aplica: prueba el siguiente
       hacia.push(paso);
       guardar();
+      // Al redibujar se vacía el muro y la página se encoge un instante: el navegador sube el scroll a 0.
+      // Se guarda dónde estaba el usuario y se devuelve ahí para que no salte al inicio.
+      var yAntes = window.pageYOffset;
       dibujar(null, false, false, true);
       if (enAlbum) dibujarAlbum();
+      if (window.pageYOffset !== yAntes) window.scrollTo(0, yAntes);
       break;
     }
     pintarDH();
@@ -1618,6 +1700,46 @@
     try { localStorage.setItem(CLAVE, JSON.stringify(notas)); } catch (e) {}
     if (sonando) revisarSonando();
   }
+  /* ---- Papelera: las notas borradas se guardan 30 días antes de eliminarse de verdad ----
+     Vive solo en este dispositivo (no se sincroniza). Al borrar, la nota sale de `notas` igual que siempre
+     (así la sincronización y todo lo demás no cambian); aquí solo se guarda una copia con la fecha. */
+  var CLAVE_PAPELERA = "notas-papelera-v1", DIAS_PAPELERA = 30, DIA_MS = 86400000;
+  var papelera = [];   // [{ nota: {...}, borradaEn: milisegundos }]
+  try {
+    var gPap = JSON.parse(localStorage.getItem(CLAVE_PAPELERA) || "null");
+    if (Array.isArray(gPap)) papelera = gPap.filter(function (x) { return x && x.nota && x.nota.id != null && +x.borradaEn > 0; });
+  } catch (e) {}
+  function guardarPapelera() { try { localStorage.setItem(CLAVE_PAPELERA, JSON.stringify(papelera)); } catch (e) {} }
+  // Elimina de verdad lo que lleva más de 30 días
+  function purgarPapelera() {
+    var limite = Date.now() - DIAS_PAPELERA * DIA_MS, antes = papelera.length;
+    papelera = papelera.filter(function (x) { return x.borradaEn > limite; });
+    if (papelera.length !== antes) guardarPapelera();
+  }
+  function sacarDePapelera(n) {
+    if (!n) return;
+    var id = String(n.id), antes = papelera.length;
+    papelera = papelera.filter(function (x) { return String(x.nota.id) !== id; });
+    if (papelera.length !== antes) guardarPapelera();
+  }
+  function aPapelera(n) {
+    if (!n) return;
+    sacarDePapelera(n);   // sin repetidas
+    papelera.push({ nota: n, borradaEn: Date.now() });
+    guardarPapelera();
+  }
+  // Devuelve la nota a la lista (arriba del todo). Si por algún motivo ya existe una con ese id, solo se quita de la papelera
+  function restaurarDePapelera(x) {
+    var i = papelera.indexOf(x);
+    if (i < 0) return false;
+    papelera.splice(i, 1);
+    guardarPapelera();
+    if (buscar(x.nota.id)) return false;
+    notas.unshift(x.nota);
+    guardar();
+    return true;
+  }
+  purgarPapelera();
   /* ---- Reacciones: un emoji por nota ---- */
   var RE_EMOJI;
   try {
@@ -2154,6 +2276,26 @@
     return res;
   }
   // Escribe el texto en el elemento: resalta lo buscado (<mark>) y deja más tenues los enlaces (<bdi class="url">)
+  // Solo en tarjetas: cambia cada renglón "———" o "· · · · ·" (una división) por una línea dibujada, igual que con la nota abierta.
+  // Es solo cómo se ve: el texto guardado de la nota no cambia.
+  function lineasDivision(el) {
+    var nodos = [];
+    for (var c = el.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && (c.data.indexOf(DIVISION) >= 0 || c.data.indexOf(DIVISION_PUNTOS) >= 0 || c.data.indexOf(DIVISION_FINAL) >= 0)) nodos.push(c);
+    nodos.forEach(function (nodo) {
+      var partes = nodo.data.split("\n"), frag = document.createDocumentFragment(), txt = "";
+      partes.forEach(function (linea, i) {
+        if (linea === DIVISION || linea === DIVISION_PUNTOS || linea === DIVISION_FINAL) {
+          if (txt) frag.appendChild(document.createTextNode(txt));
+          txt = "";
+          var l = document.createElement("i"); l.className = linea === DIVISION ? "div-linea" : linea === DIVISION_FINAL ? "div-linea final" : "div-linea punteada"; l.setAttribute("aria-hidden", "true");
+          frag.appendChild(l);
+        } else txt += linea;
+        if (i < partes.length - 1) txt += "\n";
+      });
+      if (txt) frag.appendChild(document.createTextNode(txt));
+      el.replaceChild(frag, nodo);
+    });
+  }
   function pintar(el, texto, rangos) {
     el.textContent = "";
     var enlaces = ubicarEnlaces(texto);
@@ -2360,6 +2502,7 @@
       }
       pintar(p, texto || (n.titulo ? "" : "Nota vacía"), texto ? rb : null);
       if (!n.cuerpo && n.titulo) p.className = "oculto";
+      if (n.cuerpoRico && n.cuerpoRico.indexOf("<hr") >= 0) lineasDivision(p);
 
       b.appendChild(t); b.appendChild(p);
       pintarNota(b, n);
@@ -4697,10 +4840,16 @@
       var pos = notas.indexOf(buscar(id));
       if (pos >= 0) {
         var borrada = notas.splice(pos, 1)[0];
-        recordar(function () { notas.splice(Math.min(pos, notas.length), 0, borrada); }, function () {
+        aPapelera(borrada);
+        recordar(function () {
+          if (notas.indexOf(borrada) >= 0 || buscar(borrada.id)) return false;   // ya la restauraste desde la papelera
+          notas.splice(Math.min(pos, notas.length), 0, borrada);
+          sacarDePapelera(borrada);
+        }, function () {
           var i = notas.indexOf(borrada);
           if (i < 0) return false;
           notas.splice(i, 1);
+          aPapelera(borrada);
         });
       }
       guardar();
@@ -6553,6 +6702,8 @@
   /* ---- Reordenar la playlist: mantén presionada una fila un instante y deslízala (igual que en el inicio) ----
      El orden se guarda en las mismas notas, así que también cambia su lugar en el inicio. */
   var arrP = null;
+  var ESPERA_ARRASTRE_TACTIL_P = 500;   // en el teléfono hay que mantener más tiempo que con el mouse (ESPERA_ARRASTRE)
+  var ZONA_NUM_P = 56;                  // ancho (px, desde el borde izquierdo de la fila) de la zona de los números donde se puede agarrar
   function cancelarP() {
     if (!arrP || arrP.moviendo || arrP.aterrizando) return;
     clearTimeout(arrP.timer);
@@ -6565,21 +6716,24 @@
     if (e.button !== 0 || e.isPrimary === false || arrP || abierta || ocupado || arr) return;
     var fila = e.target.closest(".pe-pista");
     if (!fila || albumLista.children.length < 2 || e.target.closest(".pe-play")) return;
+    // Teléfono: solo se agarra desde la zona de los números (izquierda), para que al hacer scroll con el dedo no se reordene sin querer
+    var tactil = e.pointerType === "touch";
+    if (tactil && e.clientX - fila.getBoundingClientRect().left > ZONA_NUM_P) return;
     arrP = { fila: fila, id: fila.getAttribute("data-id"), x0: e.clientX, y0: e.clientY, py: e.clientY,
-             pid: e.pointerId, armado: false, moviendo: false, aterrizando: false };
+             pid: e.pointerId, armado: false, moviendo: false, aterrizando: false, tactil: tactil };
     arrP.timer = setTimeout(function () {
       if (!arrP || arrP.moviendo) return;
       arrP.armado = true;
       arrP.fila.classList.add("agarrada");
       document.body.classList.add("arrastrando");
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {}
-    }, ESPERA_ARRASTRE);
+    }, tactil ? ESPERA_ARRASTRE_TACTIL_P : ESPERA_ARRASTRE);
   });
   document.addEventListener("pointermove", function (e) {
     if (!arrP || arrP.aterrizando || e.pointerId !== arrP.pid) return;
     arrP.py = e.clientY;
     var d = Math.hypot(e.clientX - arrP.x0, e.clientY - arrP.y0);
-    if (!arrP.armado) { if (d > 8) cancelarP(); return; }
+    if (!arrP.armado) { if (d > (arrP.tactil ? 5 : 8)) cancelarP(); return; }
     if (!arrP.moviendo && d > (e.pointerType === "touch" ? 14 : 5)) empezarP();
   });
   function alSoltarP(e) {
@@ -7004,6 +7158,7 @@
     $("cfgCerrar").focus();
   }
   function cerrarCfg() {
+    if (typeof cerrarPap === "function") cerrarPap();
     if (typeof cerrarConf === "function") cerrarConf();
     cfgFondo.classList.remove("visible");
     document.body.classList.remove("bloqueado");
@@ -7021,6 +7176,65 @@
     try { guardar(); } catch (e) {}
     try { window.close(); } catch (e) {}
     setTimeout(function () { try { location.replace("about:blank"); } catch (e) {} }, 350);
+  });
+
+  /* Papelera: lista de notas borradas con Restaurar / Eliminar, y Vaciar papelera */
+  var cfgPap = $("cfgPap");
+  function papAbierta() { return cfgPap.classList.contains("visible"); }
+  function cerrarPap() { cfgPap.classList.remove("visible"); }
+  function tituloPap(n) {
+    var t = (n.titulo || "").trim() || ((n.cuerpo || "").trim().split("\n")[0] || "").trim();
+    return t || "Nota vacía";
+  }
+  function dibujarPap() {
+    purgarPapelera();
+    var cont = $("papLista");
+    cont.textContent = "";
+    $("papVaciar").hidden = !papelera.length;
+    if (!papelera.length) {
+      var vacia = document.createElement("p");
+      vacia.className = "pap-vacia";
+      vacia.textContent = "La papelera está vacía.";
+      cont.appendChild(vacia);
+      return;
+    }
+    papelera.slice().sort(function (a, b) { return b.borradaEn - a.borradaEn; }).forEach(function (x) {
+      var fila = document.createElement("div"), info = document.createElement("div"), tit = document.createElement("span"), dias = document.createElement("span");
+      fila.className = "pap-fila"; info.className = "pap-info"; tit.className = "pap-tit"; dias.className = "pap-dias";
+      tit.textContent = tituloPap(x.nota);
+      var d = Math.max(1, Math.ceil((x.borradaEn + DIAS_PAPELERA * DIA_MS - Date.now()) / DIA_MS));
+      dias.textContent = "Se elimina en " + d + (d === 1 ? " día" : " días");
+      info.appendChild(tit); info.appendChild(dias);
+      var rest = document.createElement("button"), quitar = document.createElement("button");
+      rest.type = "button"; rest.textContent = "Restaurar";
+      quitar.type = "button"; quitar.className = "pap-quitar"; quitar.textContent = "Eliminar";
+      rest.addEventListener("click", function () {
+        if (restaurarDePapelera(x)) refrescarTrasSel();
+        dibujarPap();
+      });
+      quitar.addEventListener("click", function () {
+        if (!confirm("¿Eliminar esta nota para siempre? No se podrá recuperar.")) return;
+        var i = papelera.indexOf(x);
+        if (i >= 0) { papelera.splice(i, 1); guardarPapelera(); }
+        dibujarPap();
+      });
+      fila.appendChild(info); fila.appendChild(rest); fila.appendChild(quitar);
+      cont.appendChild(fila);
+    });
+  }
+  $("cfgPapelera").addEventListener("click", function () {
+    dibujarPap();
+    cfgPap.classList.add("visible");
+    $("papCerrar").focus();
+  });
+  $("papCerrar").addEventListener("click", cerrarPap);
+  cfgPap.addEventListener("mousedown", function (e) { if (e.target === cfgPap) cerrarPap(); });
+  $("papVaciar").addEventListener("click", function () {
+    if (!papelera.length) return;
+    if (!confirm("¿Vaciar la papelera? Se eliminarán para siempre " + papelera.length + (papelera.length === 1 ? " nota." : " notas."))) return;
+    papelera = [];
+    guardarPapelera();
+    dibujarPap();
   });
 
   cfgFondo.addEventListener("mousedown", function (e) { if (e.target === cfgFondo) cerrarCfg(); });
@@ -7100,16 +7314,30 @@
   filaEstilo.className = "div-estilos";
   filaEstilo.setAttribute("role", "group");
   filaEstilo.setAttribute("aria-label", "Estilo de la línea");
-  var estilosDiv = [["", "Continua"], ["punteada", "Punteada"]].map(function (e) {
+  var estilosDiv = [["", "Continua"], ["punteada", "Punteada"], ["final", "Final"]].map(function (e) {
     var b = document.createElement("button");
     b.type = "button";
     b.className = "div-est";
     b.setAttribute("role", "menuitemradio");
     b.title = "Línea " + e[1].toLowerCase();
-    b.innerHTML = '<svg viewBox="0 0 40 8" aria-hidden="true"><line x1="3" y1="4" x2="37" y2="4"' + (e[0] ? ' stroke-dasharray="0.1 5" stroke-width="2.4"' : ' stroke-width="1.6"') + '/></svg><span>' + e[1] + '</span>';
+    // El iconito se ve igual que la línea en la nota: continua con desvanecido, punteada con rayitas de 8 y huecos de 6
+    b.innerHTML = (e[0] === "final"
+      ? '<svg viewBox="0 0 40 8" aria-hidden="true"><line x1="1" y1="4" x2="39" y2="4" stroke-width="1.6" stroke-linecap="butt"/></svg>'
+      : e[0]
+      ? '<svg viewBox="0 0 40 8" aria-hidden="true"><line x1="2" y1="4" x2="38" y2="4" stroke-dasharray="8 6" stroke-width="2" stroke-linecap="butt"/></svg>'
+      : '<svg class="ico-continua" viewBox="0 0 40 8" aria-hidden="true"><line x1="3" y1="4" x2="37" y2="4" stroke-width="2.2"/></svg>') + '<span>' + e[1] + '</span>';
     b.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
     b.addEventListener("click", function () {
       cerrarMenuDiv();
+      if (modoAgregar) {
+        // Viene de "Agregar división": se crea la división con el estilo elegido
+        modoAgregar = false;
+        if (!puntoDiv || !abierta || lectura) return;
+        var punto = puntoDiv; puntoDiv = null;
+        cuerpo.focus({ preventScroll: true });
+        cambioDiv(function () { crearDivision(punto.debajo, e[0]); });
+        return;
+      }
       var hr = hrBorrar; hrBorrar = null;
       if (!hr || !abierta || lectura || !cuerpo.contains(hr)) return;
       if ((hr.getAttribute("data-estilo") || "") === e[0]) return;
@@ -7122,8 +7350,19 @@
   menuDiv.appendChild(btnBorrarDiv);
   var hrBorrar = null;   // la división que se va a borrar
   document.body.appendChild(menuDiv);
+  menuDiv.style.zIndex = "1001";   // por encima de la capa de bloqueo
+  var bloqueoDiv = document.createElement("div");
+  bloqueoDiv.className = "div-bloqueo";
+  document.body.appendChild(bloqueoDiv);
+  function tocarBloqueo(e) { e.preventDefault(); e.stopPropagation(); cerrarMenuDiv(); }
+  bloqueoDiv.addEventListener("pointerdown", tocarBloqueo);
+  bloqueoDiv.addEventListener("mousedown", tocarBloqueo);
+  bloqueoDiv.addEventListener("contextmenu", tocarBloqueo);
+  bloqueoDiv.addEventListener("wheel", function (e) { e.preventDefault(); }, { passive: false });
   var puntoDiv = null;   // dónde va a quedar la división
-  function cerrarMenuDiv() { menuDiv.classList.remove("visible"); }
+  var modoAgregar = false;   // true: el menú muestra los 3 estilos para elegir cuál agregar
+  var menuX = 0, menuY = 0;
+  function cerrarMenuDiv() { menuDiv.classList.remove("visible"); bloqueoDiv.classList.remove("visible"); }
   // Lugar del texto que corresponde a un punto de la pantalla
   function rangoEnPunto(x, y) {
     if (document.caretRangeFromPoint) return document.caretRangeFromPoint(x, y);
@@ -7277,6 +7516,8 @@
   pintarDH();
 
   function verMenuDiv(x, y, borrar) {
+    modoAgregar = false; filaEstilo.classList.remove("solo");
+    ocultarAncla();   // que el punto de anclaje no quede encima del menú
     btnDiv.hidden = borrar; btnBorrarDiv.hidden = !borrar; filaEstilo.hidden = !borrar;
     if (borrar && hrBorrar) {
       var actual = hrBorrar.getAttribute("data-estilo") || "";
@@ -7286,9 +7527,15 @@
       });
     }
     ocultarFmt();
-    menuDiv.style.left = Math.max(8, Math.min(x, window.innerWidth - 220)) + "px";
-    menuDiv.style.top = Math.max(8, Math.min(y, window.innerHeight - menuDiv.offsetHeight - 8)) + "px";
+    menuX = x; menuY = y;
+    ubicarMenuDiv();
+    bloqueoDiv.classList.add("visible");
     menuDiv.classList.add("visible");
+  }
+  // Coloca el menú donde se dio clic sin que se salga de la pantalla (ahora puede ser más ancho, con 3 estilos)
+  function ubicarMenuDiv() {
+    menuDiv.style.left = Math.max(8, Math.min(menuX, window.innerWidth - Math.max(220, menuDiv.offsetWidth + 8))) + "px";
+    menuDiv.style.top = Math.max(8, Math.min(menuY, window.innerHeight - menuDiv.offsetHeight - 8)) + "px";
   }
   // Clic derecho sobre una división (o sobre su punto de anclaje): "Borrar división"
   document.addEventListener("contextmenu", function (e) {
@@ -7300,7 +7547,8 @@
     verMenuDiv(e.clientX, e.clientY, true);
   }, true);
   btnBorrarDiv.addEventListener("mousedown", function (e) { e.preventDefault(); });
-  /* Aire: un renglón vacío arriba y otro abajo de la división */
+  /* Renglones vacíos alrededor de una división. Las divisiones nuevas ya NO llevan (se ponen pegadas al texto);
+     esto solo se usa al borrar, para las que ya los traían de antes. */
   function lineaVaciaDiv(el) { return !!el && el.nodeType === 1 && /^(DIV|P)$/.test(el.nodeName) && !textoDe(el).trim() && !el.querySelector("hr"); }
   // ¿Justo antes de este lugar hay un renglón vacío?
   function vacioAntes(p, ref) {
@@ -7312,30 +7560,25 @@
   }
   // ¿Justo después de este lugar hay un renglón vacío?
   function vacioDespues(p, ref) { return !!ref && (ref.nodeName === "BR" || lineaVaciaDiv(ref)); }
-  // Crea la división entre dos renglones de aire (si ya hay uno vacío al lado, lo aprovecha)
-  function crearDivision(pos) {
+  // Crea la división justo en ese lugar, sin renglones vacíos extra arriba ni abajo
+  function crearDivision(pos, estilo) {
     var p = pos.p, ref = pos.ref && pos.ref.parentNode === p ? pos.ref : null;
     var a = ref ? ref.previousSibling : p.lastChild;
     var bloques = (esBloque(ref) && ref.nodeName !== "HR") || (esBloque(a) && a.nodeName !== "HR");
-    function aire() {
-      if (!bloques) return document.createElement("br");
-      var d = document.createElement("div"); d.appendChild(document.createElement("br")); return d;
-    }
-    if (!vacioAntes(p, ref)) {
-      if (!bloques && esEnLinea(a)) p.insertBefore(document.createElement("br"), ref);   // termina el renglón de arriba
-      p.insertBefore(aire(), ref);
-    }
+    if (!bloques && esEnLinea(a)) p.insertBefore(document.createElement("br"), ref);   // termina el renglón de arriba
     var hr = document.createElement("hr");
+    if (estilo) hr.setAttribute("data-estilo", estilo);
     p.insertBefore(hr, ref);
-    var abajo = vacioDespues(p, ref) ? ref : aire();
-    if (abajo !== ref) p.insertBefore(abajo, ref);
-    // Al final de la nota: un renglón más para escribir debajo del aire
+    // Al final de la nota hace falta un renglón para seguir escribiendo debajo de la división
     var escribir = null;
-    if (!ref && !bloques) { escribir = document.createElement("br"); p.appendChild(escribir); }
-    // El cursor queda en el aire de abajo (o en el renglón para escribir)
-    var r = document.createRange();
-    if (escribir) r.setStartBefore(escribir);
-    else if (abajo.nodeName === "DIV" || abajo.nodeName === "P") r.setStart(abajo, 0); else r.setStartBefore(abajo);
+    if (!ref) {
+      if (bloques) { escribir = document.createElement("div"); escribir.appendChild(document.createElement("br")); }
+      else escribir = document.createElement("br");
+      p.appendChild(escribir);
+    }
+    // El cursor queda justo debajo de la división (en lo que sigue, o en el renglón para escribir)
+    var sigue = escribir || ref, r = document.createRange();
+    if (sigue.nodeType === 3 || sigue.nodeName === "DIV" || sigue.nodeName === "P") r.setStart(sigue, 0); else r.setStartBefore(sigue);
     r.collapse(true);
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   }
@@ -7371,12 +7614,14 @@
     verMenuDiv(e.clientX, e.clientY, false);
   });
   btnDiv.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  // "Agregar división" ya no la pone de una vez: cambia el menú a los 3 estilos (Continua, Punteada, Final) para elegir
   btnDiv.addEventListener("click", function () {
-    cerrarMenuDiv();
-    if (!puntoDiv || !abierta || lectura) return;
-    var punto = puntoDiv; puntoDiv = null;
-    cuerpo.focus({ preventScroll: true });
-    cambioDiv(function () { crearDivision(punto.debajo); });
+    if (!puntoDiv || !abierta || lectura) { cerrarMenuDiv(); return; }
+    modoAgregar = true;
+    btnDiv.hidden = true; btnBorrarDiv.hidden = true;
+    filaEstilo.hidden = false; filaEstilo.classList.add("solo");
+    estilosDiv.forEach(function (x) { x.el.classList.remove("activo"); x.el.setAttribute("aria-checked", "false"); });
+    ubicarMenuDiv();
   });
 
   /* ---- Punto de anclaje: al pasar el puntero sobre una división aparece en su centro; arrastrándolo se mueve ---- */
@@ -7416,6 +7661,7 @@
   document.addEventListener("pointermove", function (e) {
     if (arrDiv || e.pointerType === "touch") return;
     if (!abierta || lectura || ocupado) { ocultarAncla(); return; }
+    if (menuDiv.classList.contains("visible")) { ocultarAncla(); return; }   // con el menú abierto no reacciona lo de abajo
     if (ancla.contains(e.target)) return;
     var hr = hrEnPunto(e.clientX, e.clientY);
     if (hr) mostrarAncla(hr); else ocultarAncla();
@@ -7582,6 +7828,7 @@
   // En fase de captura: si hay algo más abierto (nota, menú, búsqueda…), Esc hace lo de siempre; si no, abre/cierra la configuración
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
+    if (papAbierta()) { e.stopPropagation(); e.preventDefault(); cerrarPap(); return; }
     if (confAbierta()) { e.stopPropagation(); e.preventDefault(); cerrarConf(); return; }
     if (cfgAbierta()) { e.stopPropagation(); e.preventDefault(); cerrarCfg(); return; }
     if (menuOp.classList.contains("visible")) { e.stopPropagation(); e.preventDefault(); cerrarMenuOp(); return; }
@@ -7597,6 +7844,7 @@
      Cada vez que se pulsa, cierra lo que esté encima: menús, la nota abierta, el álbum, la lista de etiquetas...
      Estando en la pantalla de notas (inicio) ya no hace nada: no cierra la app. */
   function cerrarUnaCapa() {
+    if (papAbierta()) { cerrarPap(); return true; }
     if (confAbierta()) { cerrarConf(); return true; }
     if (cfgAbierta()) { cerrarCfg(); return true; }
     if (menuOp.classList.contains("visible")) { cerrarMenuOp(); return true; }
@@ -8065,11 +8313,19 @@
     var quitadas = l.map(function (n) { return { n: n, pos: notas.indexOf(n) }; }).filter(function (x) { return x.pos >= 0; })
       .sort(function (a, b) { return a.pos - b.pos; });
     quitadas.slice().reverse().forEach(function (x) { notas.splice(notas.indexOf(x.n), 1); });
+    quitadas.forEach(function (x) { aPapelera(x.n); });
     recordar(function () {
-      quitadas.forEach(function (x) { notas.splice(Math.min(x.pos, notas.length), 0, x.n); });
+      var algo = false;
+      quitadas.forEach(function (x) {
+        if (notas.indexOf(x.n) >= 0 || buscar(x.n.id)) return;   // ya la restauraste desde la papelera
+        notas.splice(Math.min(x.pos, notas.length), 0, x.n);
+        sacarDePapelera(x.n);
+        algo = true;
+      });
+      if (!algo) return false;
     }, function () {
       var algo = false;
-      quitadas.forEach(function (x) { var i = notas.indexOf(x.n); if (i >= 0) { notas.splice(i, 1); algo = true; } });
+      quitadas.forEach(function (x) { var i = notas.indexOf(x.n); if (i >= 0) { notas.splice(i, 1); aPapelera(x.n); algo = true; } });
       if (!algo) return false;
     });
     guardar();
