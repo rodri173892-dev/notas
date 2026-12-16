@@ -32,6 +32,13 @@
   body.bloqueado { overflow: hidden; }
   button, input, textarea { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
+  /* Sin el destello azul/gris del navegador al tocar, ni texto seleccionado en botones y controles.
+     (No afecta a donde se escribe: títulos, cuerpo de la nota, campos de texto; esos conservan su selección.) */
+  * { -webkit-tap-highlight-color: transparent; }
+  button, [role="button"], [role="tab"], [role="toolbar"], [role="switch"], summary, label, select, svg, img,
+  input[type="range"], input[type="checkbox"], input[type="radio"], input[type="color"], input[type="file"] {
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
 
   /* Barra superior */
   .top { display: flex; align-items: center; gap: 16px; padding: 6px 16px; background: var(--superficie); border-top: 1px solid var(--borde); position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
@@ -3998,6 +4005,45 @@
   function finSel() { if (arrastrandoSel) { arrastrandoSel = false; setTimeout(programarFmt, 0); } }
   document.addEventListener("pointerup", finSel);
   document.addEventListener("pointercancel", finSel);
+
+  /* ---- Teléfono: mientras se selecciona texto no debe salir el teclado ----
+     Al tocar el texto se le dice al navegador inputmode="none" (sin teclado). Solo un toque corto (poner el cursor) lo vuelve a permitir.
+     Si el teclado ya estaba abierto no se toca nada al empezar el toque, pero en cuanto hay texto seleccionado se esconde.
+     Así la pantalla no se mueve y la selección no se corre. En computadora no hace nada. */
+  if (esTactil) {
+    var tocoIni = null, altoMax = window.innerHeight, anchoMax = window.innerWidth;
+    var ponerTeclado = function (si) {
+      if (si) { if (cuerpo.hasAttribute("inputmode")) cuerpo.removeAttribute("inputmode"); }
+      else if (cuerpo.getAttribute("inputmode") !== "none") cuerpo.setAttribute("inputmode", "none");
+    };
+    var tecladoAbierto = function () {
+      var v = window.visualViewport;
+      if (!v) return false;
+      if (window.innerWidth !== anchoMax) { anchoMax = window.innerWidth; altoMax = 0; }   // se giró el teléfono
+      altoMax = Math.max(altoMax, window.innerHeight, v.height);
+      return altoMax - v.height > 150;
+    };
+    cuerpo.addEventListener("touchstart", function (e) {
+      if (lectura || e.touches.length !== 1) { tocoIni = null; return; }
+      tocoIni = { t: Date.now(), x: e.touches[0].clientX, y: e.touches[0].clientY };
+      if (!tecladoAbierto()) ponerTeclado(false);
+    }, { passive: true });
+    cuerpo.addEventListener("touchend", function (e) {
+      var t = tocoIni, c = e.changedTouches[0];
+      tocoIni = null;
+      if (!t || !c) return;
+      // Toque corto y quieto = poner el cursor: ahí sí puede salir el teclado
+      if (Date.now() - t.t < 300 && Math.abs(c.clientX - t.x) < 10 && Math.abs(c.clientY - t.y) < 10) ponerTeclado(true);
+    }, { passive: true });
+    cuerpo.addEventListener("touchcancel", function () { tocoIni = null; }, { passive: true });
+    document.addEventListener("selectionchange", function () {
+      if (!abierta || lectura || document.activeElement !== cuerpo) return;
+      var s = window.getSelection();
+      if (s && !s.isCollapsed && cuerpo.contains(s.anchorNode)) ponerTeclado(false);
+    });
+    // Al salir del cuerpo (otro campo, cerrar la nota) todo vuelve a la normalidad
+    cuerpo.addEventListener("blur", function () { ponerTeclado(true); });
+  }
 
   $("cerrar").addEventListener("click", function () { cerrar(false); });
   $("fondo").addEventListener("click", function () { cerrar(false); });
