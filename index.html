@@ -626,6 +626,15 @@
     body .hoja.abierta:not(.lectura) ~ .tecl { display: grid; z-index: 12; opacity: 1; visibility: visible; --lado: clamp(28px, calc(var(--hueco, 40px) - 6px), 36px); width: var(--lado); height: var(--lado); bottom: calc((var(--hueco, 40px) - var(--lado)) / 2); }
     body .tecl.tecl.tecl { transform-origin: 100% 100%; transition: opacity .25s, visibility .25s, bottom .35s var(--curva), transform .35s var(--curva), background .15s, color .15s; }
     body .tecl.tecl.tecl.teclado { --lado: 36px; transform: scale(.8); bottom: calc(var(--teclado, 0px) + 8px); }
+    /* Aviso: al tocar el texto con el teclado bloqueado, del botón salen dos aros finos que se expanden y se desvanecen */
+    .tecl::before, .tecl::after { content: ""; position: absolute; inset: -1px; border: 2px solid var(--texto); border-radius: 50%; opacity: 0; pointer-events: none; }
+    .tecl.aviso::before { animation: tecl-aro .75s cubic-bezier(.2, .6, .3, 1) both; }
+    .tecl.aviso::after { animation: tecl-aro .75s cubic-bezier(.2, .6, .3, 1) .18s both; }
+    @keyframes tecl-aro { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .tecl.aviso::before, .tecl.aviso::after { animation-name: tecl-aro-quieto; }
+      @keyframes tecl-aro-quieto { 0% { opacity: .5; } 100% { opacity: 0; } }
+    }
   }
   /* Cerrar nota: bolita montada en la mera esquina de arriba a la izquierda, como una etiqueta */
   .icono.cerrar-fuera { --alto: min(680px, 90vh); position: fixed; z-index: 11; width: 30px; height: 30px; top: max(2px, calc((100vh - var(--alto)) / 2 - 9px)); left: max(2px, calc(50% - 340px)); background: #f2f2f2; color: #555; box-shadow: 0 1px 5px rgba(0,0,0,.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, visibility 0s .12s, background .15s, transform .1s; }
@@ -1094,6 +1103,12 @@
   .fmt-btn.fmt-tam.t-grande span { font-size: 20px; }
   .fmt-btn.fmt-tam.t-chico span { font-size: 11px; }
   body.oscuro .fmt-sep { background: rgba(255,255,255,.18); }
+  /* Teléfono: botón chico de tres puntos al principio del menú. Al tocarlo el menú se encoge hacia el toque y deja libre la barra del teléfono */
+  .fmt-btn.fmt-mas { width: 28px; height: 28px; margin-left: 1px; color: var(--texto-suave); }
+  .fmt-btn.fmt-mas svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+  .fmt-menu.visible.plegada { opacity: 0; transform: scale(.16); transition: opacity .2s .07s ease-in, transform .3s cubic-bezier(.5, 0, .8, .28); }
+  .fmt-menu.plegada, .fmt-menu.plegada * { pointer-events: none !important; }
+  @media (prefers-reduced-motion: reduce) { .fmt-menu.visible.plegada { transform: none; transition: opacity .12s; } }
 
   /* Cajón de búsqueda: igual que el del Archivo pero por la derecha (de arriba hasta abajo), una sola columna */
   .cajon.busca { left: auto; right: 0; width: min(340px, 88vw); border-radius: 22px 0 0 0; border-width: 1px 0 0 1px; transform: translateX(calc(100% + 50px)); transition: transform .32s var(--curva), visibility .32s, width .3s var(--curva); }
@@ -1152,9 +1167,9 @@
      deshacer / rehacer / teclado, que van pegados al teclado. Sin teclado no cambia nada. */
   body .busca-pestana.busca-pestana { transition: opacity .25s, visibility .25s, right .32s var(--curva), width .2s, color .2s, top .35s var(--curva); }
   body .busca-cambiar.busca-cambiar { transition: width .2s, color .2s, top .35s var(--curva); }
-  body.tecl-abierto .hoja.abierta:not(.lectura) ~ .busca-pestana { top: max(44px, min(50%, calc(100% - var(--teclado-alto, 0px) - 21px - 60px))); }
-  body.tecl-abierto:has(.busca-cambiar.visible) .hoja.abierta:not(.lectura) ~ .busca-pestana { top: max(44px, min(50%, calc(100% - var(--teclado-alto, 0px) - 21px - 112px))); }
-  body.tecl-abierto .hoja.abierta:not(.lectura) ~ .busca-cambiar { top: calc(max(44px, min(50%, calc(100% - var(--teclado-alto, 0px) - 21px - 112px))) + 36px); }
+  body.tecl-abierto .hoja.abierta:not(.lectura) ~ .busca-pestana { top: max(44px, min(50%, calc(100% - var(--teclado-alto, 0px) - 43px - 60px))); }
+  body.tecl-abierto:has(.busca-cambiar.visible) .hoja.abierta:not(.lectura) ~ .busca-pestana { top: max(44px, min(50%, calc(100% - var(--teclado-alto, 0px) - 43px - 112px))); }
+  body.tecl-abierto .hoja.abierta:not(.lectura) ~ .busca-cambiar { top: calc(max(44px, min(50%, calc(100% - var(--teclado-alto, 0px) - 43px - 112px))) + 36px); }
   /* ---- Selección múltiple ---- */
   .hoja.abierta ~ #menu #menuSelWrap { display: none; }
   .msel-barra { position: fixed; z-index: 44; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); display: none; align-items: center; gap: 6px; max-width: calc(100vw - 16px); padding: 6px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,.84); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(0,0,0,.1); box-shadow: 0 8px 28px rgba(0,0,0,.25); transform: translateX(-50%); }
@@ -3860,6 +3875,49 @@
     f.el = b;
     fmt.appendChild(b);
   });
+  /* ---- Teléfono: el botón de tres puntos esconde este menú para dejar ver la barra propia del teléfono ----
+     (La página no puede mostrar ni esconder la barra del teléfono: esa la controla el navegador. Lo que sí se puede es
+     quitar esta barra del camino. Vuelve sola cuando cambia la selección o se elige otro texto.) */
+  var fmtPlegada = false, fmtPlegadaRango = null;
+  if (esTactil) {
+    var btnMas = document.createElement("button");
+    btnMas.type = "button";
+    btnMas.className = "fmt-btn fmt-mas";
+    btnMas.title = "Barra del teléfono"; btnMas.setAttribute("aria-label", "Mostrar la barra del teléfono");
+    btnMas.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>';
+    var sepMas = document.createElement("span");
+    sepMas.className = "fmt-sep";
+    fmt.insertBefore(sepMas, fmt.firstChild);
+    fmt.insertBefore(btnMas, sepMas);
+    btnMas.addEventListener("mousedown", function (e) { e.preventDefault(); });   // no le quita la selección al texto
+    btnMas.addEventListener("click", function (e) {
+      var r = seleccionEnCuerpo();
+      if (!r) return;
+      // El menú se encoge hacia el punto donde se tocó
+      var cm = fmt.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+      if (!x && !y) { var bb = btnMas.getBoundingClientRect(); x = bb.left + bb.width / 2; y = bb.top + bb.height / 2; }
+      fmt.style.transformOrigin = (x - cm.left) + "px " + (y - cm.top) + "px";
+      fmtPlegadaRango = r.cloneRange(); fmtPlegada = true;
+      fmt.inert = true;
+      fmt.classList.add("plegada");
+      setTimeout(function () { if (fmtPlegada) fmt.style.transformOrigin = ""; }, 400);
+    });
+    var desplegarFmt = function () {
+      fmtPlegada = false; fmtPlegadaRango = null;
+      fmt.classList.remove("plegada");
+      fmt.style.transformOrigin = "";
+    };
+    var _actualizarFmt = actualizarFmt;
+    actualizarFmt = function () {
+      if (fmtPlegada) {
+        var r = seleccionEnCuerpo(), g = fmtPlegadaRango;
+        var igual = r && g && abierta && document.activeElement === cuerpo && r.startContainer === g.startContainer && r.startOffset === g.startOffset && r.endContainer === g.endContainer && r.endOffset === g.endOffset;
+        if (igual) return;   // la misma selección: sigue escondido
+        desplegarFmt();      // cambió la selección o se quitó: vuelve el menú
+      }
+      _actualizarFmt();
+    };
+  }
   document.body.appendChild(fmt);
 
   function ocultarFmt() { fmt.classList.remove("visible"); fmt.inert = true; }
@@ -4074,6 +4132,17 @@
     // Sin robar el foco ni la selección al tocar el botón
     ["pointerdown", "mousedown"].forEach(function (ev) { btnTecl.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); }); });
     btnTecl.addEventListener("click", function (e) { e.stopPropagation(); if (tecladoManual) cerrarTeclado(); else abrirTeclado(); });
+    // Si se toca el texto o el título con el teclado bloqueado, el botón avisa con los aros (por si se olvidó que ahora es a mano)
+    var avisoT = 0;
+    var avisarTecl = function () {
+      btnTecl.classList.remove("aviso"); void btnTecl.offsetWidth; btnTecl.classList.add("aviso");   // se reinicia si se toca varias veces
+      clearTimeout(avisoT);
+      avisoT = setTimeout(function () { btnTecl.classList.remove("aviso"); }, 1000);
+    };
+    document.addEventListener("click", function (e) {
+      if (tecladoManual || !hoja.classList.contains("abierta") || hoja.classList.contains("lectura")) return;
+      if (e.target.closest && e.target.closest(CAMPOS_NOTA)) avisarTecl();   // "click" solo sale con un toque, no al seleccionar ni al hacer scroll
+    }, true);
     // Cualquier campo de la nota que se enfoque (incluso los de la segunda nota) ya lo hace bloqueado
     document.addEventListener("focusin", function (e) {
       if (!esCampoNota(e.target)) return;
