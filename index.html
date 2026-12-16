@@ -1167,6 +1167,7 @@
   .fmt-ia-acc button:hover { background: rgba(0,0,0,.07); }
   .fmt-ia-acc button.prim { border-color: transparent; background: #222; color: #fff; }
   .fmt-ia-acc button.prim:hover { background: #000; }
+  .fmt-ia-acc button.redondo { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%; align-self: center; }
   body.oscuro .fmt-ia-acc button { border-color: rgba(255,255,255,.22); }
   body.oscuro .fmt-ia-acc button:hover { background: rgba(255,255,255,.1); }
   body.oscuro .fmt-ia-acc button.prim { background: #ececec; color: #141414; }
@@ -4017,7 +4018,7 @@
      (no va en el código ni en el respaldo). */
   var CLAVE_GEMINI = "notas-gemini-v1", MODELO_GEMINI = "gemini-flash-latest";
   function geminiConfig() { var c = leerJSON(CLAVE_GEMINI); return { clave: c.clave || "", modelo: c.modelo || "" }; }
-  var iaHist = [], iaSeguir = false, iaOrden = "", iaModo = false, iaRango = null, iaTexto = "", iaAbort = null, iaRes = null, iaRespuesta = "";
+  var iaHist = [], iaSeguir = false, iaQuien = "", iaOrden = "", iaModo = false, iaRango = null, iaTexto = "", iaAbort = null, iaRes = null, iaRespuesta = "";
   var iaSep = document.createElement("span");
   iaSep.className = "fmt-sep";
   var btnIA = document.createElement("button");
@@ -4122,14 +4123,15 @@
     pr.textContent = pr.title = iaOrden;
     // Con la respuesta lista, el campo se vacía y dice quién contestó
     if (estado === "ok") iaInp.value = "";
-    iaPista(estado === "ok" && quien ? "Respondió " + quien : "");
+    iaQuien = estado === "ok" && quien ? "Respondió " + quien : "";
+    iaPista(iaQuien);
     if (estado === "ok") {
       iaRespuesta = texto;
       [["reemplazar", "Reemplazar", true], ["debajo", "Insertar debajo", false], ["copiar", "Copiar", false], ["continuar", "?", false]].forEach(function (d) {
         var b = document.createElement("button");
         b.type = "button"; b.setAttribute("data-a", d[0]); b.textContent = d[1];
         if (d[2]) b.className = "prim";
-        if (d[0] === "continuar") { b.title = "Preguntar sobre esta respuesta"; b.setAttribute("aria-label", b.title); }
+        if (d[0] === "continuar") { b.title = "Preguntar sobre esta respuesta"; b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", "false"); b.classList.add("redondo"); }
         ac.appendChild(b);
       });
     }
@@ -4340,9 +4342,10 @@
     var t = iaRespuesta;
     // La siguiente pregunta irá con lo ya hablado
     if (que === "continuar") {
-      iaSeguir = true;
-      btn.className = "prim";   // queda marcado: la siguiente pregunta sigue la conversación
-      iaPista("Continúa la conversación…");
+      iaSeguir = !iaSeguir;   // interruptor: otro toque lo apaga
+      btn.classList.toggle("prim", iaSeguir);
+      btn.setAttribute("aria-pressed", iaSeguir ? "true" : "false");
+      iaPista(iaSeguir ? "Continúa la conversación…" : iaQuien);
       iaInp.focus();
       return;
     }
