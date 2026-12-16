@@ -1099,9 +1099,6 @@
   body.oscuro .fmt-menu { background: rgba(38,38,38,.8); border-color: rgba(255,255,255,.1); }
   body.oscuro .fmt-btn:hover { background: rgba(255,255,255,.1); }
   body.oscuro .fmt-btn.activo { background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
-  .fmt-btn.fmt-tam span { display: block; font-weight: 600; line-height: 1; font-size: 15px; transition: font-size .22s cubic-bezier(.3,1.5,.5,1); }
-  .fmt-btn.fmt-tam.t-grande span { font-size: 20px; }
-  .fmt-btn.fmt-tam.t-chico span { font-size: 11px; }
   body.oscuro .fmt-sep { background: rgba(255,255,255,.18); }
   /* Teléfono: botón chico de tres puntos al principio del menú. Al tocarlo el menú se encoge hacia el toque y deja libre la barra del teléfono */
   .fmt-btn.fmt-mas { width: 28px; height: 28px; margin-left: 1px; color: var(--texto-suave); }
@@ -1131,6 +1128,23 @@
   body.oscuro .fmt-sw[aria-checked="true"] { background: #ececec; }
   body.oscuro .fmt-sw[aria-checked="true"] i { background: #222; }
   @media (prefers-reduced-motion: reduce) { .fmt-extra, .fmt-extra-fila, .fmt-extra-cab svg, .fmt-sw i { transition-duration: .01s !important; transition-delay: 0s !important; } }
+  /* Botón de tamaño: esconde bajo la barra (o sobre ella, si abajo está el texto) una barra sutil con 7 niveles. El de en medio es el normal */
+  .fmt-tamano { position: absolute; top: calc(100% + 7px); left: 50%; width: 44px; transform: translateX(-50%); display: grid; grid-template-rows: 0fr; border-radius: 999px; background: rgba(255,255,255,.92); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 6px 20px rgba(0,0,0,.16); overflow: hidden; opacity: 0; visibility: hidden; transition: width .4s var(--curva), grid-template-rows .4s var(--curva), opacity .2s, visibility 0s .4s; }
+  body.oscuro .fmt-tamano { background: rgba(38,38,38,.94); border-color: rgba(255,255,255,.1); }
+  .fmt-tamano.abierto { width: 152px; grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: width .4s var(--curva), grid-template-rows .4s var(--curva), opacity .2s, visibility 0s; }
+  .fmt-tamano.arriba { top: auto; bottom: calc(100% + 7px); }
+  .fmt-menu.con-extra .fmt-tamano { top: calc(100% + 40px); }
+  .fmt-menu.con-extra .fmt-tamano.arriba { top: auto; bottom: calc(100% + 40px); }
+  .fmt-tamano-cuerpo { min-height: 0; overflow: hidden; }
+  .fmt-tamano-fila { position: relative; height: 24px; margin: 0 15px; cursor: pointer; touch-action: none; }
+  .fmt-pista { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; background: rgba(0,0,0,.2); }
+  .fmt-marca { position: absolute; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(0,0,0,.35); }
+  .fmt-marca.base { width: 2px; height: 9px; margin: -4.5px 0 0 -1px; border-radius: 1px; }
+  .fmt-pulgar { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #222; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: left .14s var(--curva); }
+  body.oscuro .fmt-pista { background: rgba(255,255,255,.22); }
+  body.oscuro .fmt-marca { background: rgba(255,255,255,.4); }
+  body.oscuro .fmt-pulgar { background: #ececec; }
+  @media (prefers-reduced-motion: reduce) { .fmt-tamano { transition-duration: .01s !important; transition-delay: 0s !important; } }
 
   /* Cajón de búsqueda: igual que el del Archivo pero por la derecha (de arriba hasta abajo), una sola columna */
   .cajon.busca { left: auto; right: 0; width: min(340px, 88vw); border-radius: 22px 0 0 0; border-width: 1px 0 0 1px; transform: translateX(calc(100% + 50px)); transition: transform .32s var(--curva), visibility .32s, width .3s var(--curva); }
@@ -1592,8 +1606,10 @@
   /* ---- Cuerpo de la nota con formato (negrita, cursiva, subrayado, tachado, resaltado) ----
      Por fuera se comporta igual que el cuadro de texto de antes (.value, .readOnly...). El texto plano sigue guardándose en
      "cuerpo" (para buscar, tarjetas, etc.) y el formato se guarda aparte, en "cuerpoRico". */
-  // Tamaños del botón de tamaño (relativos al texto normal)
-  var TAM_GRANDE = "1.4em", TAM_CHICO = "0.8em";
+  // Los 7 niveles de tamaño (relativos al texto normal). El del medio (índice 3) es el normal: no lleva estilo
+  var NIVELES = [0.65, 0.8, 0.9, 1, 1.2, 1.4, 1.7], NIVEL_BASE = 3;
+  // ¿Es un tamaño en em que se puede guardar? (también acepta los de notas anteriores: 0.8em y 1.4em)
+  function emValido(v) { var m = /^(\d*\.?\d+)em$/.exec(v || ""); return !!m && +m[1] >= 0.3 && +m[1] <= 4; }
   // Así se ve una división en el texto simple (tarjetas, búsqueda)
   var DIVISION = "———", DIVISION_PUNTOS = "· · · · ·", DIVISION_FINAL = "━━━━━";
   var ETIQ_FMT = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u", S: "s", STRIKE: "s", DEL: "s", DIV: "div", P: "div" };
@@ -1648,7 +1664,7 @@
           if (td.indexOf("line-through") >= 0) capas.push("s");
           var bg = st.backgroundColor;
           if (bg && !/^(transparent|rgba\(0, ?0, ?0, ?0\))$/i.test(bg)) capas.push("bg:" + bg);
-          if (st.fontSize === TAM_GRANDE || st.fontSize === TAM_CHICO) capas.push("fs:" + st.fontSize);
+          if (emValido(st.fontSize)) capas.push("fs:" + st.fontSize);
         }
         var dentro = destino;
         capas.forEach(function (k) {
@@ -3872,8 +3888,7 @@
     { id: "bold", cmd: "bold", t: "Negrita (Ctrl+B)", i: '<path d="M6 4h8a4 4 0 0 1 0 8H6z"/><path d="M6 12h9a4 4 0 0 1 0 8H6z"/>' },
     { id: "italic", cmd: "italic", t: "Cursiva (Ctrl+I)", i: '<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>' },
     { id: "underline", cmd: "underline", t: "Subrayado (Ctrl+U)", i: '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" x2="20" y1="20" y2="20"/>' },
-    { id: "chico", t: "Letra chica" },
-    { id: "grande", t: "Letra grande" },
+    { id: "tam", t: "Tamaño de letra", i: '<path d="m5 20 7-16 7 16"/><path d="M8 14h8"/>' },
     { sep: true },
     { id: "limpiar", cmd: "removeFormat", t: "Quitar formato", i: '<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>' }
   ];
@@ -3889,14 +3904,69 @@
     b.className = "fmt-btn";
     b.title = f.t;
     b.setAttribute("aria-label", f.t);
-    if (f.id === "grande" || f.id === "chico") { b.classList.add("fmt-tam", "t-" + f.id); b.innerHTML = '<span aria-hidden="true">A</span>'; }
-    else b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + f.i + '</svg>';
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + f.i + '</svg>';
     // El botón no le quita la selección al texto
     b.addEventListener("mousedown", function (e) { e.preventDefault(); });
     b.addEventListener("click", function () { aplicarFmt(f); });
     f.el = b;
     fmt.appendChild(b);
   });
+  /* ---- Barra sutil de 7 niveles de tamaño, escondida bajo la barra de formato ---- */
+  var btnTam = FORMATOS.filter(function (f) { return f.id === "tam"; })[0].el;
+  btnTam.setAttribute("aria-expanded", "false");
+  var tamPanel = document.createElement("div");
+  tamPanel.className = "fmt-tamano";
+  tamPanel.setAttribute("role", "group");
+  tamPanel.setAttribute("aria-label", "Tamaño de letra");
+  (function () {
+    var h = '<div class="fmt-tamano-cuerpo"><div class="fmt-tamano-fila" role="slider" aria-label="Tamaño de letra" aria-valuemin="1" aria-valuemax="7" aria-valuenow="4"><span class="fmt-pista"></span>';
+    NIVELES.forEach(function (v, i) { h += '<span class="fmt-marca' + (i === NIVEL_BASE ? " base" : "") + '" style="left:' + (i / (NIVELES.length - 1) * 100) + '%"></span>'; });
+    tamPanel.innerHTML = h + '<span class="fmt-pulgar" style="left:50%"></span></div></div>';
+  })();
+  fmt.appendChild(tamPanel);
+  // Nada de esto le quita la selección ni el foco al texto
+  ["mousedown", "pointerdown"].forEach(function (ev) { tamPanel.addEventListener(ev, function (e) { e.preventDefault(); }); });
+  // Se desliza con el dedo o el mouse; cada vez que pasa a otro nivel se aplica al texto
+  var tamFila = tamPanel.querySelector(".fmt-tamano-fila"), tamPulgar = tamPanel.querySelector(".fmt-pulgar"), tamArrastre = false, tamUltimo = NIVEL_BASE, tamCaja = null;
+  function nivelEn(e) {
+    var r = tamCaja || tamFila.getBoundingClientRect();
+    var t = r.width ? (e.clientX - r.left) / r.width : 0.5;
+    return Math.max(0, Math.min(NIVELES.length - 1, Math.round(t * (NIVELES.length - 1))));
+  }
+  function moverTam(e) {
+    var n = nivelEn(e);
+    tamPulgar.style.left = (n / (NIVELES.length - 1) * 100) + "%";
+    tamFila.setAttribute("aria-valuenow", n + 1);
+    if (n === tamUltimo) return;
+    tamUltimo = n;
+    aplicarNivel(n);
+  }
+  tamFila.addEventListener("pointerdown", function (e) {
+    if (e.button) return;
+    tamCaja = tamFila.getBoundingClientRect(); tamArrastre = true; tamUltimo = tamActual();
+    try { tamFila.setPointerCapture(e.pointerId); } catch (x) {}
+    moverTam(e);
+  });
+  tamFila.addEventListener("pointermove", function (e) { if (tamArrastre) moverTam(e); });
+  ["pointerup", "pointercancel"].forEach(function (ev) { tamFila.addEventListener(ev, function () { tamArrastre = false; tamCaja = null; programarFmt(); }); });
+  function cerrarTam() {
+    if (typeof tamPanel === "undefined" || !tamPanel) return;
+    tamPanel.classList.remove("abierto");
+    btnTam.setAttribute("aria-expanded", "false");
+  }
+  function alternarTam() {
+    var abre = !tamPanel.classList.contains("abierto");
+    if (abre && typeof cerrarExtra === "function") cerrarExtra();
+    tamPanel.classList.toggle("abierto", abre);
+    btnTam.setAttribute("aria-expanded", abre ? "true" : "false");
+    pintarNiveles();
+  }
+  function pintarNiveles() {
+    var n = tamActual();
+    tamUltimo = n;
+    tamPulgar.style.left = (n / (NIVELES.length - 1) * 100) + "%";
+    tamFila.setAttribute("aria-valuenow", n + 1);
+  }
   /* ---- Teléfono: el botón de tres puntos esconde este menú para dejar ver la barra propia del teléfono ----
      (La página no puede mostrar ni esconder la barra del teléfono: esa la controla el navegador. Lo que sí se puede es
      quitar esta barra del camino. Vuelve sola cuando cambia la selección o se elige otro texto.) */
@@ -3963,6 +4033,7 @@
     extra.innerHTML = '<button type="button" class="fmt-extra-cab" aria-expanded="false"><span>Más</span><svg viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>'
       + '<div class="fmt-extra-cuerpo"><div class="fmt-extra-fila"><span class="fmt-extra-txt">Corrector ortográfico</span><button type="button" class="fmt-sw" role="switch" aria-label="Corrector ortográfico"><i></i></button></div></div>';
     fmt.appendChild(extra);
+    fmt.classList.add("con-extra");
     var extraCab = extra.querySelector(".fmt-extra-cab"), extraSw = extra.querySelector(".fmt-sw"), extraFila = extra.querySelector(".fmt-extra-fila");
     var pintarSw = function () { extraSw.setAttribute("aria-checked", correctorOn ? "true" : "false"); };
     pintarSw();
@@ -3971,6 +4042,7 @@
     ["mousedown", "pointerdown"].forEach(function (ev) { extra.addEventListener(ev, function (e) { e.preventDefault(); }); });
     extraCab.addEventListener("click", function () {
       var abre = !extra.classList.contains("abierto");
+      if (abre) cerrarTam();
       extra.classList.toggle("abierto", abre);
       extraCab.setAttribute("aria-expanded", abre ? "true" : "false");
     });
@@ -3994,7 +4066,7 @@
   }
   document.body.appendChild(fmt);
 
-  function ocultarFmt() { fmt.classList.remove("visible"); fmt.inert = true; }
+  function ocultarFmt() { cerrarTam(); fmt.classList.remove("visible"); fmt.inert = true; }
   // ¿Todo el texto seleccionado ya está resaltado? (se mira el color de fondo que tiene puesto cada trozo de texto)
   function resaltadoEn(r) {
     if (!r) return false;
@@ -4016,7 +4088,7 @@
   function estadoFmt(f) {
     try {
       if (f.id === "resaltar") return resaltadoEn(seleccionEnCuerpo());
-      if (f.id === "grande" || f.id === "chico") return tamActual() === f.id;
+      if (f.id === "tam") return tamPanel.classList.contains("abierto");
       return f.cmd !== "removeFormat" && document.queryCommandState(f.cmd);
     } catch (e) { return false; }
   }
@@ -4032,6 +4104,7 @@
     fmtRAF = requestAnimationFrame(function () { fmtRAF = 0; actualizarFmt(); });
   }
   function actualizarFmt() {
+    if (tamArrastre) return;   // mientras se desliza el tamaño, el menú se queda quieto
     var r = (abierta && !lectura && !arrastrandoSel && document.activeElement === cuerpo) ? seleccionEnCuerpo() : null;
     if (!r) { ocultarFmt(); return; }
     var cb = cuerpo.getBoundingClientRect();
@@ -4055,31 +4128,45 @@
     fmt.classList.toggle("abajo", abajo);
     fmt.inert = false;
     fmt.classList.add("visible");
+    // La barra de tamaños sale siempre debajo del menú; solo sube si abajo no cabe
+    if (!tamPanel.classList.contains("abierto")) {
+      var vv = window.visualViewport, fondoV = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      var barTop = Math.max(8, top), conExtra = fmt.classList.contains("con-extra");
+      var cabeAbajo = fondoV - (barTop + h) >= (conExtra ? 100 : 56), cabeArriba = barTop >= (conExtra ? 80 : 56);
+      tamPanel.classList.toggle("arriba", !cabeAbajo && cabeArriba);
+    }
+    pintarNiveles();
   }
-  /* ---- Botones de letra grande y letra chica: un clic lo pone, otro clic lo regresa a normal ---- */
-  // ¿De qué tamaño es el texto seleccionado? (se mira el principio de la selección)
+  /* ---- Botón de tamaño: 7 niveles (3 más chicos, el normal y 3 más grandes) ---- */
+  // Cuánto multiplican los tamaños de los trozos que envuelven a un nodo (de su padre hacia arriba)
+  function factorDe(nodo) {
+    var f = 1;
+    for (var e = nodo; e && e !== cuerpo; e = e.parentNode) {
+      var fs = e.nodeType === 1 && e.style && e.style.fontSize;
+      if (fs && emValido(fs)) f *= parseFloat(fs);
+    }
+    return f;
+  }
+  // ¿En qué nivel (0 a 6) está el texto seleccionado? (se mira el principio de la selección)
   function tamActual() {
     var r = seleccionEnCuerpo();
-    if (!r) return "normal";
+    if (!r) return NIVEL_BASE;
     var nodo = r.startContainer;
     // Si la selección empieza al final de un trozo, se mira el siguiente texto que sí está seleccionado
     if (nodo.nodeType === 3 && r.startOffset >= nodo.data.length || nodo.nodeType !== 3) {
       var w = document.createTreeWalker(r.commonAncestorContainer.nodeType === 3 ? r.commonAncestorContainer.parentNode : r.commonAncestorContainer, NodeFilter.SHOW_TEXT, null), x;
       while ((x = w.nextNode())) if (x.data.length && r.intersectsNode(x) && !(x === r.startContainer && r.startOffset >= x.data.length)) { nodo = x; break; }
     }
-    for (var e = nodo.nodeType === 3 ? nodo.parentNode : nodo; e && e !== cuerpo; e = e.parentNode) {
-      var fs = e.style && e.style.fontSize;
-      if (fs === TAM_GRANDE) return "grande";
-      if (fs === TAM_CHICO) return "chico";
-    }
-    return "normal";
+    var f = factorDe(nodo.nodeType === 3 ? nodo.parentNode : nodo), mejor = NIVEL_BASE, dist = Infinity;
+    NIVELES.forEach(function (v, i) { var d = Math.abs(v - f); if (d < dist) { dist = d; mejor = i; } });
+    return mejor;
   }
-  function ponerTam(cual) {
+  function ponerTam(nivel) {
+    var objetivo = NIVELES[nivel] == null ? 1 : NIVELES[nivel];
     // El navegador marca lo seleccionado con su tamaño 7, y luego esa marca se cambia por el tamaño de la app
     document.execCommand("styleWithCSS", false, true);
     document.execCommand("fontSize", false, "7");
     document.execCommand("styleWithCSS", false, false);
-    var valor = cual === "grande" ? TAM_GRANDE : cual === "chico" ? TAM_CHICO : "";
     var marcas = Array.prototype.slice.call(cuerpo.querySelectorAll("font[size], [style*='font-size']")).filter(function (el) {
       return (el.nodeName === "FONT" && el.getAttribute("size") === "7") || /xxx-large/.test(el.style.fontSize);
     });
@@ -4091,6 +4178,9 @@
         d.style.fontSize = "";
         if (!d.getAttribute("style")) d.removeAttribute("style");
       });
+      // Si el texto ya está dentro de otro trozo con tamaño, se ajusta para que el resultado final sea el nivel pedido
+      var rel = objetivo / factorDe(el.parentNode);
+      var valor = Math.abs(rel - 1) < 0.01 ? "" : (Math.round(rel * 1000) / 1000) + "em";
       var span = el;
       if (el.nodeName === "FONT") {
         span = document.createElement("span");
@@ -4122,13 +4212,18 @@
       }
     }
   }
+  function aplicarNivel(n) {
+    if (lectura || !abierta) return;
+    cuerpo.focus({ preventScroll: true });
+    try { ponerTam(n); } catch (e) {}
+    actualizar(); revisarVacio(); velarEnlaces(true); verFlechas(); programarFmt();
+  }
   function aplicarFmt(f) {
     if (lectura || !abierta) return;
     cuerpo.focus({ preventScroll: true });
     try {
-      if (f.id === "grande" || f.id === "chico") {
-        // Si ya tiene ese tamaño, regresa a normal; si no, se lo pone
-        ponerTam(tamActual() === f.id ? "normal" : f.id);
+      if (f.id === "tam") {
+        alternarTam();
       } else if (f.id === "resaltar") {
         document.execCommand("styleWithCSS", false, true);
         document.execCommand("hiliteColor", false, estadoFmt(f) ? "transparent" : AMARILLO);
@@ -4140,7 +4235,7 @@
           document.execCommand("styleWithCSS", false, true);
           document.execCommand("hiliteColor", false, "transparent");
           document.execCommand("styleWithCSS", false, false);
-          ponerTam("normal");
+          ponerTam(NIVEL_BASE);
         }
       }
     } catch (e) {}
