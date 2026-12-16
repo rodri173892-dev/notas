@@ -1109,6 +1109,28 @@
   .fmt-menu.visible.plegada { opacity: 0; transform: scale(.16); transition: opacity .2s .07s ease-in, transform .3s cubic-bezier(.5, 0, .8, .28); }
   .fmt-menu.plegada, .fmt-menu.plegada * { pointer-events: none !important; }
   @media (prefers-reduced-motion: reduce) { .fmt-menu.visible.plegada { transform: none; transition: opacity .12s; } }
+  /* Píldora "Más" debajo del menú: se ensancha y despliega un panel de ajustes (corrector ortográfico) */
+  .fmt-extra { position: absolute; top: calc(100% + 7px); left: 50%; width: 50px; transform: translateX(-50%); display: grid; grid-template-rows: auto 0fr; border-radius: 13px; background: rgba(255,255,255,.92); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 6px 20px rgba(0,0,0,.16); overflow: hidden; transition: width .4s var(--curva), grid-template-rows .4s var(--curva), border-radius .4s var(--curva); }
+  body.oscuro .fmt-extra { background: rgba(38,38,38,.94); border-color: rgba(255,255,255,.1); }
+  .fmt-extra.abierto { width: 236px; grid-template-rows: auto 1fr; border-radius: 16px; }
+  .fmt-extra.arriba { top: auto; bottom: calc(100% + 7px); grid-template-rows: 0fr auto; }
+  .fmt-extra.arriba.abierto { grid-template-rows: 1fr auto; }
+  .fmt-extra.arriba .fmt-extra-cuerpo { order: -1; }
+  .fmt-extra-cab { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 24px; padding: 0 10px; border: 0; background: none; color: var(--texto-suave); font-size: .72rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; }
+  .fmt-extra-cab svg { width: 9px; height: 6px; transition: transform .4s var(--curva); }
+  .fmt-extra.abierto .fmt-extra-cab svg { transform: rotate(180deg); }
+  .fmt-extra-cuerpo { min-height: 0; overflow: hidden; }
+  .fmt-extra-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px 11px 14px; opacity: 0; transform: translateY(-5px); transition: opacity .18s, transform .32s var(--curva); cursor: pointer; }
+  .fmt-extra.arriba .fmt-extra-fila { transform: translateY(5px); }
+  .fmt-extra.abierto .fmt-extra-fila { opacity: 1; transform: none; transition-delay: .1s; }
+  .fmt-extra-txt { font-size: .85rem; font-weight: 600; color: var(--texto); }
+  .fmt-sw { position: relative; flex: none; width: 40px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: rgba(128,128,128,.4); cursor: pointer; transition: background .2s; }
+  .fmt-sw i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .3s var(--curva), background .2s; }
+  .fmt-sw[aria-checked="true"] { background: #222; }
+  .fmt-sw[aria-checked="true"] i { transform: translateX(16px); }
+  body.oscuro .fmt-sw[aria-checked="true"] { background: #ececec; }
+  body.oscuro .fmt-sw[aria-checked="true"] i { background: #222; }
+  @media (prefers-reduced-motion: reduce) { .fmt-extra, .fmt-extra-fila, .fmt-extra-cab svg, .fmt-sw i { transition-duration: .01s !important; transition-delay: 0s !important; } }
 
   /* Cajón de búsqueda: igual que el del Archivo pero por la derecha (de arriba hasta abajo), una sola columna */
   .cajon.busca { left: auto; right: 0; width: min(340px, 88vw); border-radius: 22px 0 0 0; border-width: 1px 0 0 1px; transform: translateX(calc(100% + 50px)); transition: transform .32s var(--curva), visibility .32s, width .3s var(--curva); }
@@ -3916,6 +3938,58 @@
         desplegarFmt();      // cambió la selección o se quitó: vuelve el menú
       }
       _actualizarFmt();
+    };
+  }
+  /* ---- Teléfono: píldora "Más" bajo el menú de formato ----
+     Se despliega en un panel. Primer ajuste: interruptor global del corrector ortográfico del navegador (las rayitas rojas
+     de las palabras dudosas). Se acuerda de cómo lo dejaste, aunque cierres y abras la app. Por defecto está prendido,
+     que es como se comporta el navegador sin hacer nada. */
+  var CLAVE_CORRECTOR = "notas-corrector-v1", correctorOn = true;
+  if (esTactil) {
+    try { correctorOn = localStorage.getItem(CLAVE_CORRECTOR) !== "0"; } catch (e) {}
+    var aplicarCorrector = function () {
+      Array.prototype.forEach.call(document.querySelectorAll("#titulo, #cuerpo, .lado-titulo, .lado-cuerpo"), function (el) {
+        if (el.spellcheck !== correctorOn) el.spellcheck = correctorOn;
+      });
+    };
+    aplicarCorrector();
+    // Los campos de la segunda nota se crean después: se les aplica al enfocarlos
+    document.addEventListener("focusin", function (e) {
+      if (e.target.matches && e.target.matches("#titulo, #cuerpo, .lado-titulo, .lado-cuerpo") && e.target.spellcheck !== correctorOn) e.target.spellcheck = correctorOn;
+    }, true);
+
+    var extra = document.createElement("div");
+    extra.className = "fmt-extra";
+    extra.innerHTML = '<button type="button" class="fmt-extra-cab" aria-expanded="false"><span>Más</span><svg viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>'
+      + '<div class="fmt-extra-cuerpo"><div class="fmt-extra-fila"><span class="fmt-extra-txt">Corrector ortográfico</span><button type="button" class="fmt-sw" role="switch" aria-label="Corrector ortográfico"><i></i></button></div></div>';
+    fmt.appendChild(extra);
+    var extraCab = extra.querySelector(".fmt-extra-cab"), extraSw = extra.querySelector(".fmt-sw"), extraFila = extra.querySelector(".fmt-extra-fila");
+    var pintarSw = function () { extraSw.setAttribute("aria-checked", correctorOn ? "true" : "false"); };
+    pintarSw();
+    var cerrarExtra = function () { extra.classList.remove("abierto"); extraCab.setAttribute("aria-expanded", "false"); };
+    // Nada de esto le quita la selección ni el foco al texto
+    ["mousedown", "pointerdown"].forEach(function (ev) { extra.addEventListener(ev, function (e) { e.preventDefault(); }); });
+    extraCab.addEventListener("click", function () {
+      var abre = !extra.classList.contains("abierto");
+      extra.classList.toggle("abierto", abre);
+      extraCab.setAttribute("aria-expanded", abre ? "true" : "false");
+    });
+    extraFila.addEventListener("click", function () {
+      correctorOn = !correctorOn;
+      pintarSw();
+      aplicarCorrector();
+      try { localStorage.setItem(CLAVE_CORRECTOR, correctorOn ? "1" : "0"); } catch (e) {}
+    });
+    // Si el menú se esconde, el panel vuelve a ser píldora
+    var _ocultarFmt = ocultarFmt;
+    ocultarFmt = function () { cerrarExtra(); _ocultarFmt(); };
+    // Si abajo no cabe la píldora (selección cerca del fondo o del teclado), se pone arriba del menú
+    var _actualizarFmt2 = actualizarFmt;
+    actualizarFmt = function () {
+      _actualizarFmt2();
+      if (!fmt.classList.contains("visible") || extra.classList.contains("abierto")) return;
+      var v = window.visualViewport, fondo = v ? v.offsetTop + v.height : window.innerHeight;
+      extra.classList.toggle("arriba", fondo - fmt.getBoundingClientRect().bottom < 100);
     };
   }
   document.body.appendChild(fmt);
