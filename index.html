@@ -1162,8 +1162,8 @@
   .fmt-ia-preg { margin-bottom: 8px; font-size: .8rem; opacity: .5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fmt-ia-inp.respondio::placeholder { text-align: center; font-size: .74rem; }
   .fmt-ia-inp.respondio { text-overflow: ellipsis; }
-  .fmt-ia-acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .fmt-ia-acc button { flex: none; padding: 6px 13px; border: 1px solid rgba(0,0,0,.14); border-radius: 999px; background: none; color: var(--texto); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+  .fmt-ia-acc { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .fmt-ia-acc button { flex: 1 0 auto; padding: 6px 6px; border: 1px solid rgba(0,0,0,.14); border-radius: 999px; background: none; color: var(--texto); font: inherit; font-size: .76rem; font-weight: 600; cursor: pointer; }
   .fmt-ia-acc button:hover { background: rgba(0,0,0,.07); }
   .fmt-ia-acc button.prim { border-color: transparent; background: #222; color: #fff; }
   .fmt-ia-acc button.prim:hover { background: #000; }
@@ -4017,7 +4017,7 @@
      (no va en el código ni en el respaldo). */
   var CLAVE_GEMINI = "notas-gemini-v1", MODELO_GEMINI = "gemini-flash-latest";
   function geminiConfig() { var c = leerJSON(CLAVE_GEMINI); return { clave: c.clave || "", modelo: c.modelo || "" }; }
-  var iaOrden = "", iaModo = false, iaRango = null, iaTexto = "", iaAbort = null, iaRes = null, iaRespuesta = "";
+  var iaHist = [], iaSeguir = false, iaOrden = "", iaModo = false, iaRango = null, iaTexto = "", iaAbort = null, iaRes = null, iaRespuesta = "";
   var iaSep = document.createElement("span");
   iaSep.className = "fmt-sep";
   var btnIA = document.createElement("button");
@@ -4053,6 +4053,7 @@
     cerrarTam();
     if (typeof cerrarExtra === "function") cerrarExtra();
     iaModo = true;
+    iaHist = []; iaSeguir = false;
     iaInp.value = "";
     iaPista("");
     fmt.classList.add("preguntando");
@@ -4124,10 +4125,11 @@
     iaPista(estado === "ok" && quien ? "Respondió " + quien : "");
     if (estado === "ok") {
       iaRespuesta = texto;
-      [["reemplazar", "Reemplazar", true], ["debajo", "Insertar debajo", false], ["copiar", "Copiar", false]].forEach(function (d) {
+      [["reemplazar", "Reemplazar", true], ["debajo", "Insertar debajo", false], ["copiar", "Copiar", false], ["continuar", "?", false]].forEach(function (d) {
         var b = document.createElement("button");
         b.type = "button"; b.setAttribute("data-a", d[0]); b.textContent = d[1];
         if (d[2]) b.className = "prim";
+        if (d[0] === "continuar") { b.title = "Preguntar sobre esta respuesta"; b.setAttribute("aria-label", b.title); }
         ac.appendChild(b);
       });
     }
@@ -4273,6 +4275,8 @@
     if (iaAbort) { try { iaAbort.abort(); } catch (e) {} iaAbort = null; }
     var texto = iaTexto, previo = "";
     iaOrden = orden;
+    if (!iaSeguir) iaHist = [];
+    var pedido = !iaHist.length ? orden : "Sigue esta conversación.\n" + iaHist.map(function (h) { return "Usuario: " + h.p + "\nTú: " + h.r; }).join("\n") + "\nUsuario (responde a esto): " + orden;
     iaMostrar("cargando", "Pensando…");
     var ctl = null;
     // i: qué IA; j: qué modelo de esa IA
@@ -4281,10 +4285,12 @@
       ctl = window.AbortController ? new AbortController() : {};
       iaAbort = ctl;
       var tiempo = setTimeout(function () { if (ctl.abort) ctl.abort(); }, 60000);
-      prov.llamar(prov.cfg().clave, modelo, orden, texto, ctl.signal).then(function (t) {
+      prov.llamar(prov.cfg().clave, modelo, pedido, texto, ctl.signal).then(function (t) {
         clearTimeout(tiempo);
         if (iaAbort !== ctl || !iaModo) return;   // ya se canceló o se envió otra
         iaAbort = null;
+        iaHist = iaHist.concat({ p: orden, r: t }).slice(-6);
+        iaSeguir = false;
         iaMostrar("ok", t, prov.nombre + " (" + modelo + ")" + (previo ? " · " + previo : ""));
       }, function (e) {
         clearTimeout(tiempo);
@@ -4332,6 +4338,14 @@
   }
   function iaAccion(que, btn) {
     var t = iaRespuesta;
+    // La siguiente pregunta irá con lo ya hablado
+    if (que === "continuar") {
+      iaSeguir = true;
+      btn.className = "prim";   // queda marcado: la siguiente pregunta sigue la conversación
+      iaPista("Continúa la conversación…");
+      iaInp.focus();
+      return;
+    }
     if (!t) return;
     if (que === "copiar") { iaCopiar(t, btn); return; }
     var rg = iaRango;
