@@ -4007,7 +4007,7 @@
   }
   /* ---- Gemini: botón de chispas al extremo derecho de la barra ----
      Toma el texto seleccionado, la barra se vuelve un campo para escribir la orden y la respuesta sale en una tarjeta
-     con "Reemplazar", "Insertar debajo" y "Copiar". La clave se pone en Configuración y se guarda solo en este navegador
+     con "Reemplazar", "Insertar debajo" y "Copiar". La clave se pone en Configuración y se sincroniza con tu cuenta de Google
      (no va en el código ni en el respaldo). */
   var CLAVE_GEMINI = "notas-gemini-v1", MODELO_GEMINI = "gemini-flash-latest";
   function geminiConfig() { var c = leerJSON(CLAVE_GEMINI); return { clave: c.clave || "", modelo: c.modelo || "" }; }
@@ -7964,7 +7964,7 @@
       fila.appendChild(nombre); fila.appendChild(inp);
       cfgLista.appendChild(fila);
     });
-    // IA del botón de chispas de la barra de formato: las claves se guardan solo en este navegador.
+    // IA del botón de chispas de la barra de formato: las claves se guardan aquí y se sincronizan con tu cuenta de Google.
     // Bajo cada clave, un texto pequeño muestra el modelo; al tocarlo se despliega la lista
     [["gemini", CLAVE_GEMINI, "Clave de Gemini", "AIza…"], ["claude", CLAVE_CLAUDE, "Clave de Claude", "sk-ant-…"]].forEach(function (d) {
       var id = d[0], cfg = IA_PROV[id].cfg;
@@ -8761,7 +8761,8 @@
 
   /* ---- Sincronización automática (Firebase) ----
      Lo guardado en este navegador manda mientras no hay conexión; al volver, en cada elemento gana el cambio más reciente.
-     No se suben: el token del bot ni los audios subidos desde la computadora. */
+     No se suben: los audios subidos desde la computadora, la posición de la barra ni la papelera.
+     Sí viajan, con tu cuenta de Google: ajustes, claves de Gemini y Claude (con su modelo) y el token del bot. */
   var FB = {
     apiKey: "AIzaSyDUMQhpfWmkOsVvglxa4REcOGO7cvRRGe8",
     authDomain: "notas-a73c8.firebaseapp.com",
@@ -8806,6 +8807,12 @@
     m.colores = fijo(ordenColores);
     m.ajustes = fijo(ajustesSync());
     m.apoyo = fijo(tgConfig().apoyo);
+    // Claves de IA (con el modelo elegido) y token del bot: viajan con tu cuenta para no escribirlas en cada aparato.
+    // Vacías se quedan como "" y no se suben (así un aparato nuevo no tapa lo que ya está en la nube)
+    var cGem = geminiConfig(), cCla = claudeConfig();
+    m.claveGemini = fijo(cGem.clave || cGem.modelo ? cGem : "");
+    m.claveClaude = fijo(cCla.clave || cCla.modelo ? cCla : "");
+    m.tgToken = fijo(tgConfig().token);
     Object.keys(fotosEtq).forEach(function (t) { m["foto:" + t] = fijo(fotosEtq[t]); });
     return m;
   }
@@ -8863,6 +8870,16 @@
     } else if (k === "apoyo") {
       var c = tgConfig(); c.apoyo = x;
       try { localStorage.setItem(CLAVE_TG, JSON.stringify(c)); } catch (e) {}
+    } else if (k === "claveGemini" || k === "claveClaude") {
+      var claveIA = k === "claveGemini" ? CLAVE_GEMINI : CLAVE_CLAUDE, o = x && typeof x === "object" ? x : {};
+      var previa = leerJSON(claveIA);
+      previa.clave = String(o.clave || ""); previa.modelo = String(o.modelo || "");
+      try { localStorage.setItem(claveIA, JSON.stringify(previa)); } catch (e) {}
+      if (cfgAbierta()) dibujarCfg();
+    } else if (k === "tgToken") {
+      var ct = tgConfig(); ct.token = String(x || "");
+      try { localStorage.setItem(CLAVE_TG, JSON.stringify(ct)); } catch (e) {}
+      if (cfgAbierta()) dibujarCfg();
     }
   }
   function aplicarNube() {
