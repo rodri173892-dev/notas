@@ -92,6 +92,14 @@
   .cfg-fila:first-of-type { border-top: 0; }
   .cfg-nombre { font-size: 1rem; font-weight: 600; }
   .cfg-tg { flex: 1; min-width: 0; max-width: 230px; padding: 8px 14px; border: 1px solid var(--borde); border-radius: 999px; background: var(--fondo); color: inherit; font: inherit; font-size: .9rem; }
+  .cfg-fila.con-modelo { border-bottom: 0; padding-bottom: 4px; }
+  .cfg-mod { display: flex; flex-direction: column; align-items: flex-end; padding-bottom: 10px; }
+  .cfg-mod-btn { max-width: 100%; padding: 2px 14px; border: 0; background: none; color: inherit; font: inherit; font-size: .76rem; opacity: .55; cursor: pointer; overflow-wrap: anywhere; text-align: right; }
+  .cfg-mod-btn:hover, .cfg-mod-btn:focus-visible, .cfg-mod-btn[aria-expanded="true"] { opacity: 1; text-decoration: underline; }
+  .cfg-mod-lista { align-self: stretch; max-height: 190px; overflow-y: auto; margin-top: 6px; padding: 4px; border: 1px solid var(--borde); border-radius: 14px; }
+  .cfg-mod-lista button { display: block; width: 100%; padding: 7px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: .84rem; text-align: left; cursor: pointer; }
+  .cfg-mod-lista button:hover { background: rgba(128,128,128,.16); }
+  .cfg-mod-lista button.activa { font-weight: 700; }
   .cfg-seg { display: flex; flex: none; padding: 3px; gap: 3px; border: 1px solid var(--borde); border-radius: 999px; background: var(--fondo); }
   .cfg-seg button { padding: 6px 16px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-size: .92rem; transition: background .15s, color .15s; }
   .cfg-seg button:hover { background: rgba(0,0,0,.06); }
@@ -1128,6 +1136,42 @@
   body.oscuro .fmt-sw[aria-checked="true"] { background: #ececec; }
   body.oscuro .fmt-sw[aria-checked="true"] i { background: #222; }
   @media (prefers-reduced-motion: reduce) { .fmt-extra, .fmt-extra-fila, .fmt-extra-cab svg, .fmt-sw i { transition-duration: .01s !important; transition-delay: 0s !important; } }
+  /* Botón de chispas (Gemini): círculo blanco al extremo derecho; al tocarlo la barra se vuelve un campo para escribir la orden */
+  .fmt-btn.fmt-ia, body.oscuro .fmt-btn.fmt-ia { width: 32px; height: 32px; margin-left: 1px; background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.28), inset 0 0 0 1px rgba(0,0,0,.08); }
+  .fmt-btn.fmt-ia:hover, body.oscuro .fmt-btn.fmt-ia:hover { background: #f1f1f1; }
+  .fmt-btn.fmt-ia svg { width: 17px; height: 17px; }
+  ::highlight(ia-sel) { background-color: rgba(10,132,255,.42); color: inherit; }
+  .fmt-ia-fila { display: none; align-items: center; gap: 5px; width: min(340px, calc(100vw - 44px)); }
+  .fmt-menu.preguntando > .fmt-btn, .fmt-menu.preguntando > .fmt-sep, .fmt-menu.preguntando > .fmt-extra, .fmt-menu.preguntando > .fmt-tamano { display: none !important; }
+  .fmt-menu.preguntando .fmt-ia-fila { display: flex; animation: fmtIaEntra .24s var(--curva); }
+  @keyframes fmtIaEntra { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
+  .fmt-ia-inp { flex: 1; min-width: 0; height: 34px; margin: 0; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(0,0,0,.06); color: var(--texto); font: inherit; font-size: 16px; -webkit-user-select: text; user-select: text; outline: none; }
+  .fmt-ia-inp::placeholder { color: var(--texto-suave); }
+  .fmt-ia-inp:focus { box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.22); }
+  body.oscuro .fmt-ia-inp { background: rgba(255,255,255,.1); }
+  body.oscuro .fmt-ia-inp:focus { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.3); }
+  .fmt-ia-fila .fmt-btn { width: 32px; height: 32px; }
+  .fmt-ia-res { position: absolute; left: 0; right: 0; top: calc(100% + 7px); padding: 10px 12px 10px; border-radius: 16px; background: rgba(255,255,255,.95); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 8px 28px rgba(0,0,0,.22); color: var(--texto); animation: fmtIaEntra .24s var(--curva); }
+  body.oscuro .fmt-ia-res { background: rgba(38,38,38,.96); border-color: rgba(255,255,255,.1); }
+  .fmt-ia-res.arriba { top: auto; bottom: calc(100% + 7px); }
+  .fmt-ia-txt { max-height: min(40vh, 260px); overflow: auto; font-size: .92rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+  .fmt-ia-txt.cargando { color: var(--texto-suave); animation: fmtIaPulso 1.3s ease-in-out infinite; }
+  .fmt-ia-txt.error { color: #d93025; }
+  body.oscuro .fmt-ia-txt.error { color: #ff6b61; }
+  @keyframes fmtIaPulso { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+  .fmt-ia-preg { margin-bottom: 8px; font-size: .8rem; opacity: .5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fmt-ia-inp.respondio::placeholder { text-align: center; font-size: .74rem; }
+  .fmt-ia-inp.respondio { text-overflow: ellipsis; }
+  .fmt-ia-acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .fmt-ia-acc button { flex: none; padding: 6px 13px; border: 1px solid rgba(0,0,0,.14); border-radius: 999px; background: none; color: var(--texto); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+  .fmt-ia-acc button:hover { background: rgba(0,0,0,.07); }
+  .fmt-ia-acc button.prim { border-color: transparent; background: #222; color: #fff; }
+  .fmt-ia-acc button.prim:hover { background: #000; }
+  body.oscuro .fmt-ia-acc button { border-color: rgba(255,255,255,.22); }
+  body.oscuro .fmt-ia-acc button:hover { background: rgba(255,255,255,.1); }
+  body.oscuro .fmt-ia-acc button.prim { background: #ececec; color: #141414; }
+  body.oscuro .fmt-ia-acc button.prim:hover { background: #fff; }
+  @media (prefers-reduced-motion: reduce) { .fmt-ia-fila, .fmt-ia-res, .fmt-ia-txt.cargando { animation: none !important; } }
   /* Botón de tamaño: esconde bajo la barra (o sobre ella, si abajo está el texto) una barra sutil con 7 niveles. El de en medio es el normal */
   .fmt-tamano { position: absolute; top: calc(100% + 7px); left: 50%; width: 44px; transform: translateX(-50%); display: grid; grid-template-rows: 0fr; border-radius: 999px; background: rgba(255,255,255,.92); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 6px 20px rgba(0,0,0,.16); overflow: hidden; opacity: 0; visibility: hidden; transition: width .4s var(--curva), grid-template-rows .4s var(--curva), opacity .2s, visibility 0s .4s; }
   body.oscuro .fmt-tamano { background: rgba(38,38,38,.94); border-color: rgba(255,255,255,.1); }
@@ -3888,7 +3932,7 @@
     { id: "bold", cmd: "bold", t: "Negrita (Ctrl+B)", i: '<path d="M6 4h8a4 4 0 0 1 0 8H6z"/><path d="M6 12h9a4 4 0 0 1 0 8H6z"/>' },
     { id: "italic", cmd: "italic", t: "Cursiva (Ctrl+I)", i: '<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>' },
     { id: "underline", cmd: "underline", t: "Subrayado (Ctrl+U)", i: '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" x2="20" y1="20" y2="20"/>' },
-    { id: "tam", t: "Tamaño de letra", i: '<path d="m5 20 7-16 7 16"/><path d="M8 14h8"/>' },
+    { id: "tam", t: "Tamaño de letra", i: '<path d="m3 20 6-14 6 14"/><path d="M5.5 15h7"/><path d="M19 4v16"/><path d="m16.5 6.5 2.5-2.5 2.5 2.5"/><path d="m16.5 17.5 2.5 2.5 2.5-2.5"/>' },
     { sep: true },
     { id: "limpiar", cmd: "removeFormat", t: "Quitar formato", i: '<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>' }
   ];
@@ -3967,6 +4011,342 @@
     tamPulgar.style.left = (n / (NIVELES.length - 1) * 100) + "%";
     tamFila.setAttribute("aria-valuenow", n + 1);
   }
+  /* ---- Gemini: botón de chispas al extremo derecho de la barra ----
+     Toma el texto seleccionado, la barra se vuelve un campo para escribir la orden y la respuesta sale en una tarjeta
+     con "Reemplazar", "Insertar debajo" y "Copiar". La clave se pone en Configuración y se guarda solo en este navegador
+     (no va en el código ni en el respaldo). */
+  var CLAVE_GEMINI = "notas-gemini-v1", MODELO_GEMINI = "gemini-flash-latest";
+  function geminiConfig() { var c = leerJSON(CLAVE_GEMINI); return { clave: c.clave || "", modelo: c.modelo || "" }; }
+  var iaOrden = "", iaModo = false, iaRango = null, iaTexto = "", iaAbort = null, iaRes = null, iaRespuesta = "";
+  var iaSep = document.createElement("span");
+  iaSep.className = "fmt-sep";
+  var btnIA = document.createElement("button");
+  btnIA.type = "button"; btnIA.className = "fmt-btn fmt-ia";
+  btnIA.title = "Preguntarle a Gemini"; btnIA.setAttribute("aria-label", "Preguntarle a Gemini sobre el texto seleccionado");
+  btnIA.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>';
+  fmt.appendChild(iaSep);
+  fmt.appendChild(btnIA);
+  var iaFila = document.createElement("div");
+  iaFila.className = "fmt-ia-fila";
+  iaFila.innerHTML = '<input type="text" class="fmt-ia-inp" placeholder="Pídele algo a Gemini…" aria-label="Qué quieres hacer con el texto seleccionado" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" maxlength="2000">'
+    + '<button type="button" class="fmt-btn fmt-ia fmt-ia-env" title="Enviar" aria-label="Enviar a Gemini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>'
+    + '<button type="button" class="fmt-btn fmt-ia-x" title="Cancelar" aria-label="Cancelar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>';
+  fmt.appendChild(iaFila);
+  var iaInp = iaFila.querySelector(".fmt-ia-inp"), iaEnv = iaFila.querySelector(".fmt-ia-env"), iaX = iaFila.querySelector(".fmt-ia-x");
+  // Tocar los botones no le quita nada al campo ni a la selección guardada
+  [btnIA, iaEnv, iaX].forEach(function (b) { b.addEventListener("mousedown", function (e) { e.preventDefault(); }); });
+  btnIA.addEventListener("click", function () { iaEntrar(); });
+  iaEnv.addEventListener("click", function () { iaEnviar(); });
+  iaX.addEventListener("click", function () { iaSalir(true); });
+  iaInp.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); iaSalir(true); }
+    else if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); iaEnviar(); }
+  });
+  function iaEntrar() {
+    if (lectura || !abierta) return;
+    var r = seleccionEnCuerpo();
+    if (!r) return;
+    var sel = window.getSelection(), t = (sel && sel.toString()) || r.toString();
+    if (!t.trim()) return;
+    iaRango = r.cloneRange(); iaTexto = t;
+    try { if (window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set("ia-sel", new Highlight(iaRango)); } catch (e) {}   // el texto sigue marcado aunque el foco pase al campo
+    cerrarTam();
+    if (typeof cerrarExtra === "function") cerrarExtra();
+    iaModo = true;
+    iaInp.value = "";
+    iaPista("");
+    fmt.classList.add("preguntando");
+    actualizarFmt();   // la barra cambia de ancho: se vuelve a centrar
+    setTimeout(function () { if (iaModo) { try { iaInp.focus({ preventScroll: true }); } catch (e) {} } }, 40);
+  }
+  function iaCerrarRes() {
+    if (iaRes) { iaRes.remove(); iaRes = null; }
+    iaRespuesta = "";
+    iaPista("");
+  }
+  // Sale del modo de pregunta. Con devolverFoco, el texto vuelve a quedar seleccionado en la nota
+  function iaSalir(devolverFoco) {
+    if (iaAbort) { try { iaAbort.abort(); } catch (e) {} iaAbort = null; }
+    iaCerrarRes();
+    if (!iaModo) return;
+    var rg = iaRango;
+    try { if (window.CSS && CSS.highlights) CSS.highlights.delete("ia-sel"); } catch (e) {}
+    iaModo = false; iaRango = null; iaTexto = "";
+    fmt.classList.remove("preguntando");
+    if (document.activeElement === iaInp) iaInp.blur();
+    if (devolverFoco && rg && abierta && !lectura) {
+      try {
+        cuerpo.focus({ preventScroll: true });
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(rg);
+      } catch (e) {}
+    }
+    programarFmt();
+  }
+  function iaPosRes() {
+    if (!iaRes) return;
+    var vv = window.visualViewport, fondoV = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    var fr = fmt.getBoundingClientRect(), alto = iaRes.offsetHeight + 14;
+    var cabeAbajo = fondoV - fr.bottom >= alto, cabeArriba = fr.top >= alto;
+    // Sale del lado contrario al texto seleccionado (para no taparlo); si ahí no cabe, del otro
+    var quiereArriba = !fmt.classList.contains("abajo");
+    iaRes.classList.toggle("arriba", quiereArriba ? (cabeArriba || !cabeAbajo) : (!cabeAbajo && cabeArriba));
+  }
+  // Texto tenue del campo: la invitación a pedir algo o, tras responder, quién contestó
+  function iaPista(t) {
+    iaInp.placeholder = t || "Pídele algo a Gemini…";
+    iaInp.title = t;
+    iaInp.classList.toggle("respondio", !!t);
+  }
+  // Muestra la tarjeta: estado "cargando", "error" o "ok"
+  function iaMostrar(estado, texto, quien) {
+    if (!iaModo) return;
+    if (!iaRes) {
+      iaRes = document.createElement("div");
+      iaRes.className = "fmt-ia-res";
+      iaRes.setAttribute("role", "status");
+      iaRes.innerHTML = '<div class="fmt-ia-preg"></div><div class="fmt-ia-txt"></div><div class="fmt-ia-acc"></div>';
+      // Los botones de la tarjeta no le quitan el foco al campo; el texto de la respuesta sí se puede seleccionar
+      iaRes.addEventListener("mousedown", function (e) { if (e.target.closest && e.target.closest("button")) e.preventDefault(); });
+      iaRes.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("button[data-a]");
+        if (b) iaAccion(b.getAttribute("data-a"), b);
+      });
+      fmt.appendChild(iaRes);
+    }
+    var tx = iaRes.querySelector(".fmt-ia-txt"), ac = iaRes.querySelector(".fmt-ia-acc");
+    tx.className = "fmt-ia-txt" + (estado === "ok" ? "" : " " + estado);
+    tx.textContent = texto;
+    ac.textContent = "";
+    var pr = iaRes.querySelector(".fmt-ia-preg");
+    pr.textContent = pr.title = iaOrden;
+    // Con la respuesta lista, el campo se vacía y dice quién contestó
+    if (estado === "ok") iaInp.value = "";
+    iaPista(estado === "ok" && quien ? "Respondió " + quien : "");
+    if (estado === "ok") {
+      iaRespuesta = texto;
+      [["reemplazar", "Reemplazar", true], ["debajo", "Insertar debajo", false], ["copiar", "Copiar", false]].forEach(function (d) {
+        var b = document.createElement("button");
+        b.type = "button"; b.setAttribute("data-a", d[0]); b.textContent = d[1];
+        if (d[2]) b.className = "prim";
+        ac.appendChild(b);
+      });
+    }
+    ac.hidden = estado !== "ok";
+    iaPosRes();
+  }
+  /* Dos IA: Gemini y Claude. La principal se elige en Configuración; si llega a su límite (o no está disponible),
+     la petición se repite sola con la otra, siempre que tenga su clave puesta. */
+  var CLAVE_CLAUDE = "notas-claude-v1", MODELO_CLAUDE = "claude-haiku-5-5";
+  function claudeConfig() { var c = leerJSON(CLAVE_CLAUDE); return { clave: c.clave || "", modelo: c.modelo || "" }; }
+  var IA_SISTEMA = "Eres un asistente dentro de una app de notas. Recibes una instrucción del usuario y un texto de su nota. Responde solo con el resultado, sin saludos, introducciones ni explicaciones. Usa el idioma del texto, salvo que la instrucción pida otro. Responde en texto plano, sin formato markdown (ni asteriscos, ni almohadillas), salvo que la instrucción lo pida.";
+  function iaPrompt(orden, texto) { return "Instrucción: " + orden + "\n\nTexto seleccionado de la nota:\n\"\"\"\n" + texto + "\n\"\"\""; }
+  // Hace la petición; devuelve el texto o falla con { status, msg } (error de Gemini/Claude), { red } (sin conexión o tiempo) o { vacio }
+  function iaPeticion(url, opciones, leer) {
+    return fetch(url, opciones).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw { status: res.status, msg: (data && data.error && data.error.message) || "" };
+        return leer(data);
+      });
+    }, function (err) { throw { red: true, tiempo: !!(err && err.name === "AbortError") }; });
+  }
+  var IA_PROV = {
+    gemini: {
+      nombre: "Gemini", cfg: geminiConfig, modelo: MODELO_GEMINI,
+      llamar: function (clave, modelo, orden, texto, signal) {
+        return iaPeticion("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelo) + ":generateContent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": clave },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: IA_SISTEMA }] }, contents: [{ role: "user", parts: [{ text: iaPrompt(orden, texto) }] }] }),
+          signal: signal
+        }, function (data) {
+          var c = data && data.candidates && data.candidates[0], partes = (c && c.content && c.content.parts) || [];
+          var t = partes.filter(function (x) { return x && x.text && !x.thought; }).map(function (x) { return x.text; }).join("").trim();
+          if (!t) throw { vacio: true, bloqueado: !!(data && data.promptFeedback && data.promptFeedback.blockReason) };
+          return t;
+        });
+      }
+    },
+    claude: {
+      nombre: "Claude", cfg: claudeConfig, modelo: MODELO_CLAUDE,
+      llamar: function (clave, modelo, orden, texto, signal) {
+        return iaPeticion("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-api-key": clave, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+          body: JSON.stringify({ model: modelo, max_tokens: 4096, system: IA_SISTEMA, messages: [{ role: "user", content: iaPrompt(orden, texto) }] }),
+          signal: signal
+        }, function (data) {
+          var partes = (data && data.content) || [];
+          var t = partes.filter(function (x) { return x && x.type === "text" && x.text; }).map(function (x) { return x.text; }).join("").trim();
+          if (!t) throw { vacio: true, bloqueado: !!(data && data.stop_reason === "refusal") };
+          return t;
+        });
+      }
+    }
+  };
+  /* Modelos: en «Automático» la app pide la lista de modelos que permite tu clave y elige los ligeros (las tareas de una
+     nota son sencillas). Si uno llegó a su límite, está saturado o ya no existe, prueba el siguiente. */
+  var CLAVE_LISTAS = "notas-modelos-v1";
+  var IA_RESPALDO = {
+    gemini: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma-4-31b-it", "gemini-flash-latest"],
+    claude: [MODELO_CLAUDE]
+  };
+  function iaVersion(m) { var v = m.match(/\d+([.-]\d{1,2}(?!\d))?/); return v ? parseFloat(v[0].replace("-", ".")) : 0; }
+  // De una lista de modelos, los que conviene usar solos, del mejor al último recurso
+  function iaOrdenar(id, lista) {
+    var grupos = id === "gemini"
+      ? [/^gemini-[\d.]+-flash-lite$/, /^gemma-[4-9][\w-]*-it$/, /^gemini-[\d.]+-flash$/]
+      : [/^claude-haiku-/];
+    var orden = [];
+    grupos.forEach(function (re) {
+      var g = lista.filter(function (m) { return re.test(m); }).sort(function (a, b) { return iaVersion(b) - iaVersion(a) || (a < b ? 1 : -1); });
+      orden = orden.concat(g.slice(0, 2));
+    });
+    return orden;
+  }
+  function iaHuella(clave) { return clave.length + ":" + clave.slice(-6); }
+  // Lista de modelos de la cuenta (se guarda un día). Si no se puede pedir, devuelve la última conocida o la de respaldo
+  function iaLista(id) {
+    var clave = IA_PROV[id].cfg().clave, todas = leerJSON(CLAVE_LISTAS), g = todas[id];
+    var mia = g && g.de === iaHuella(clave) && g.lista && g.lista.length ? g : null;
+    if (mia && Date.now() - mia.cuando < 86400000) return Promise.resolve(mia.lista);
+    var respaldo = function () { return mia ? mia.lista : IA_RESPALDO[id]; };
+    if (!clave) return Promise.resolve(respaldo());
+    var ctl = window.AbortController ? new AbortController() : null;
+    var tiempo = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    var es = id === "gemini";
+    return iaPeticion(es ? "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000" : "https://api.anthropic.com/v1/models?limit=100", {
+      headers: es ? { "x-goog-api-key": clave } : { "x-api-key": clave, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+      signal: ctl ? ctl.signal : undefined
+    }, function (data) {
+      if (!es) return (data.data || []).map(function (m) { return m.id; });
+      return (data.models || []).filter(function (m) { return (m.supportedGenerationMethods || []).indexOf("generateContent") >= 0; })
+        .map(function (m) { return String(m.name).replace(/^models\//, ""); })
+        .filter(function (m) { return /^(gemini|gemma)-/.test(m) && !/image|tts|audio|live|embed|robotics|computer|omni|transcri/.test(m); });
+    }).then(function (lista) {
+      clearTimeout(tiempo);
+      if (!lista.length) return respaldo();
+      var t = leerJSON(CLAVE_LISTAS);
+      t[id] = { de: iaHuella(clave), cuando: Date.now(), lista: lista };
+      try { localStorage.setItem(CLAVE_LISTAS, JSON.stringify(t)); } catch (e) {}
+      return lista;
+    }, function () { clearTimeout(tiempo); return respaldo(); });
+  }
+  // Los modelos a probar para una petición: el que elegiste a mano, o hasta tres en automático
+  function iaCandidatos(id) {
+    var fijo = IA_PROV[id].cfg().modelo.replace(/^models\//, "");
+    if (fijo) return Promise.resolve([fijo]);
+    return iaLista(id).then(function (lista) {
+      var o = iaOrdenar(id, lista);
+      return (o.length ? o : IA_RESPALDO[id]).slice(0, 3);
+    });
+  }
+  // ¿Por qué falló? Solo el límite de uso o la falta de servicio justifican probar con la otra IA
+  function iaMotivo(e) {
+    if (!e || e.red || e.vacio) return "";
+    if (e.status === 429 || e.status === 402 || /quota|credit balance|billing|rate.?limit|exhausted/i.test(e.msg || "")) return "llegó a su límite";
+    if (e.status === 529 || e.status >= 500) return "no estaba disponible";
+    return "";
+  }
+  function iaTextoError(prov, e, modelo) {
+    var n = prov.nombre;
+    if (e.red) return e.tiempo ? n + " tardó demasiado en responder. Intenta de nuevo." : "No se pudo conectar con " + n + ". Revisa tu conexión.";
+    if (e.vacio) return e.bloqueado ? n + " no pudo responder a esto (bloqueado por seguridad)." : n + " no devolvió texto. Prueba con otra orden.";
+    var m = iaMotivo(e);
+    if (m) return n + " " + m + ". Intenta de nuevo en un momento.";
+    if (e.status === 401 || e.status === 403 || (e.status === 400 && /api key|API_KEY/i.test(e.msg || ""))) return "La clave de " + n + " no es válida o no tiene permiso. Revísala en Configuración.";
+    if (e.status === 404) return "No existe el modelo «" + modelo + "» en " + n + ". En Configuración, toca el texto bajo la clave de " + n + " y elige «Automático».";
+    return n + " respondió con un error" + (e.msg ? ": " + e.msg : ".");
+  }
+  function iaPrincipal() {
+    var a = null;
+    if (typeof AJUSTES !== "undefined") AJUSTES.forEach(function (x) { if (x.id === "ia") a = x; });
+    return a ? valorAj(a) : "gemini";
+  }
+  function iaEnviar() {
+    if (!iaModo) return;
+    var orden = iaInp.value.trim();
+    if (!orden) { iaInp.focus(); return; }
+    var pref = iaPrincipal(), otra = pref === "gemini" ? "claude" : "gemini";
+    // Primero la principal; la otra queda de respaldo. Solo cuentan las que tienen clave
+    var lista = [pref, otra].filter(function (id) { return IA_PROV[id].cfg().clave; });
+    if (!lista.length) { iaMostrar("error", "Falta tu clave de IA. Ponla en Configuración («Clave de Gemini» o «Clave de Claude»)."); return; }
+    if (iaAbort) { try { iaAbort.abort(); } catch (e) {} iaAbort = null; }
+    var texto = iaTexto, previo = "";
+    iaOrden = orden;
+    iaMostrar("cargando", "Pensando…");
+    var ctl = null;
+    // i: qué IA; j: qué modelo de esa IA
+    function intentar(i, modelos, j) {
+      var prov = IA_PROV[lista[i]], modelo = modelos[j];
+      ctl = window.AbortController ? new AbortController() : {};
+      iaAbort = ctl;
+      var tiempo = setTimeout(function () { if (ctl.abort) ctl.abort(); }, 60000);
+      prov.llamar(prov.cfg().clave, modelo, orden, texto, ctl.signal).then(function (t) {
+        clearTimeout(tiempo);
+        if (iaAbort !== ctl || !iaModo) return;   // ya se canceló o se envió otra
+        iaAbort = null;
+        iaMostrar("ok", t, prov.nombre + " (" + modelo + ")" + (previo ? " · " + previo : ""));
+      }, function (e) {
+        clearTimeout(tiempo);
+        if (iaAbort !== ctl || !iaModo) return;
+        var motivo = iaMotivo(e);
+        if ((motivo || e.status === 404) && j + 1 < modelos.length) {
+          iaMostrar("cargando", "Probando otro modelo de " + prov.nombre + "…");
+          intentar(i, modelos, j + 1);
+          return;
+        }
+        if (motivo && i + 1 < lista.length) {
+          previo = prov.nombre + " " + motivo;
+          iaMostrar("cargando", previo + ". Probando con " + IA_PROV[lista[i + 1]].nombre + "…");
+          empezar(i + 1);
+          return;
+        }
+        iaAbort = null;
+        var msg = iaTextoError(prov, e, modelo);
+        if (motivo && lista.length === 1) msg += " Si pones también la clave de " + IA_PROV[lista[0] === "gemini" ? "claude" : "gemini"].nombre + " en Configuración, probará con ella.";
+        else if (motivo && previo) msg = previo + " y " + prov.nombre + " " + motivo + ". Intenta más tarde.";
+        iaMostrar("error", msg);
+      });
+    }
+    function empezar(i) {
+      var turno = {};
+      iaAbort = turno;
+      iaCandidatos(lista[i]).then(function (modelos) {
+        if (iaAbort !== turno || !iaModo) return;
+        intentar(i, modelos, 0);
+      });
+    }
+    // iaSalir llama a abort(): el turno de espera no tiene, y allí el error se ignora
+    empezar(0);
+  }
+  function iaCopiar(t, btn) {
+    var listo = function () { btn.textContent = "¡Copiado!"; setTimeout(function () { btn.textContent = "Copiar"; }, 1400); };
+    var viejo = function () {
+      var ta = document.createElement("textarea");
+      ta.value = t; ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta); ta.select();
+      try { if (document.execCommand("copy")) listo(); } catch (e) {}
+      ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(listo, viejo); else viejo();
+  }
+  function iaAccion(que, btn) {
+    var t = iaRespuesta;
+    if (!t) return;
+    if (que === "copiar") { iaCopiar(t, btn); return; }
+    var rg = iaRango;
+    if (!rg || !abierta || lectura) { iaSalir(false); return; }
+    iaSalir(false);
+    try {
+      cuerpo.focus({ preventScroll: true });
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(rg);
+      if (que === "debajo") { s.collapseToEnd(); t = "\n\n" + t; }
+      document.execCommand("insertText", false, t);
+    } catch (e) {}
+    actualizar(); revisarVacio(); velarEnlaces(true); verFlechas(); programarFmt();
+  }
+  // Tocar la nota mientras se pregunta cancela la pregunta
+  cuerpo.addEventListener("pointerdown", function () { if (iaModo) iaSalir(false); });
   /* ---- Teléfono: el botón de tres puntos esconde este menú para dejar ver la barra propia del teléfono ----
      (La página no puede mostrar ni esconder la barra del teléfono: esa la controla el navegador. Lo que sí se puede es
      quitar esta barra del camino. Vuelve sola cuando cambia la selección o se elige otro texto.) */
@@ -4066,7 +4446,7 @@
   }
   document.body.appendChild(fmt);
 
-  function ocultarFmt() { cerrarTam(); fmt.classList.remove("visible"); fmt.inert = true; }
+  function ocultarFmt() { cerrarTam(); iaSalir(false); fmt.classList.remove("visible"); fmt.inert = true; }
   // ¿Todo el texto seleccionado ya está resaltado? (se mira el color de fondo que tiene puesto cada trozo de texto)
   function resaltadoEn(r) {
     if (!r) return false;
@@ -4105,15 +4485,15 @@
   }
   function actualizarFmt() {
     if (tamArrastre) return;   // mientras se desliza el tamaño, el menú se queda quieto
-    var r = (abierta && !lectura && !arrastrandoSel && document.activeElement === cuerpo) ? seleccionEnCuerpo() : null;
+    var r = iaModo ? iaRango : ((abierta && !lectura && !arrastrandoSel && document.activeElement === cuerpo) ? seleccionEnCuerpo() : null);   // preguntando a Gemini: se usa el texto guardado
     if (!r) { ocultarFmt(); return; }
     var cb = cuerpo.getBoundingClientRect();
     var rects = Array.prototype.filter.call(r.getClientRects(), function (x) {
       return x.width > 0 && x.height > 0 && x.bottom > cb.top && x.top < cb.bottom;
     });
-    if (!rects.length) { ocultarFmt(); return; }
+    if (!rects.length) { if (!iaModo) ocultarFmt(); return; }
     FORMATOS.forEach(function (f) {
-      if (!f.el) return;
+      if (!f.el || iaModo) return;
       var on = estadoFmt(f);
       f.el.classList.toggle("activo", on);
       f.el.setAttribute("aria-pressed", on ? "true" : "false");
@@ -4129,13 +4509,14 @@
     fmt.inert = false;
     fmt.classList.add("visible");
     // La barra de tamaños sale siempre debajo del menú; solo sube si abajo no cabe
-    if (!tamPanel.classList.contains("abierto")) {
+    if (!iaModo && !tamPanel.classList.contains("abierto")) {
       var vv = window.visualViewport, fondoV = vv ? vv.offsetTop + vv.height : window.innerHeight;
       var barTop = Math.max(8, top), conExtra = fmt.classList.contains("con-extra");
       var cabeAbajo = fondoV - (barTop + h) >= (conExtra ? 100 : 56), cabeArriba = barTop >= (conExtra ? 80 : 56);
       tamPanel.classList.toggle("arriba", !cabeAbajo && cabeArriba);
     }
-    pintarNiveles();
+    if (!iaModo) pintarNiveles();
+    iaPosRes();
   }
   /* ---- Botón de tamaño: 7 niveles (3 más chicos, el normal y 3 más grandes) ---- */
   // Cuánto multiplican los tamaños de los trozos que envuelven a un nodo (de su padre hacia arriba)
@@ -7594,7 +7975,11 @@
       aplicar: function (v) { document.body.classList.toggle("barra-arriba", v === "arriba"); } },
     { id: "tema", titulo: "Modo oscuro", defecto: "oscuro",
       opciones: [{ v: "claro", t: "No" }, { v: "oscuro", t: "Sí" }],
-      aplicar: function (v) { document.body.classList.toggle("oscuro", v === "oscuro"); } }
+      aplicar: function (v) { document.body.classList.toggle("oscuro", v === "oscuro"); } },
+    // Qué IA usa el botón de chispas primero; si llega a su límite, prueba con la otra (si tiene clave)
+    { id: "ia", titulo: "IA principal", defecto: "gemini",
+      opciones: [{ v: "gemini", t: "Gemini" }, { v: "claude", t: "Claude" }],
+      aplicar: function () {} }
   ];
   var CLAVE_AJUSTES = "notas-ajustes-v1", valoresAj = {};
   try {
@@ -7656,6 +8041,70 @@
       });
       fila.appendChild(nombre); fila.appendChild(inp);
       cfgLista.appendChild(fila);
+    });
+    // IA del botón de chispas de la barra de formato: las claves se guardan solo en este navegador.
+    // Bajo cada clave, un texto pequeño muestra el modelo; al tocarlo se despliega la lista
+    [["gemini", CLAVE_GEMINI, "Clave de Gemini", "AIza…"], ["claude", CLAVE_CLAUDE, "Clave de Claude", "sk-ant-…"]].forEach(function (d) {
+      var id = d[0], cfg = IA_PROV[id].cfg;
+      var fila = document.createElement("label");
+      fila.className = "cfg-fila con-modelo";
+      var nombre = document.createElement("span");
+      nombre.className = "cfg-nombre";
+      nombre.textContent = d[2];
+      var inp = document.createElement("input");
+      inp.className = "cfg-tg"; inp.type = "password"; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.placeholder = d[3];
+      inp.value = cfg().clave;
+      var caja = document.createElement("div");
+      caja.className = "cfg-mod";
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "cfg-mod-btn";
+      var menu = document.createElement("div");
+      menu.className = "cfg-mod-lista"; menu.hidden = true;
+      function guardarCfg(campo, v) {
+        var c = cfg();
+        c[campo] = v;
+        try { localStorage.setItem(d[1], JSON.stringify(c)); } catch (e) {}
+      }
+      function auto() {
+        var g = leerJSON(CLAVE_LISTAS)[id];
+        return iaOrdenar(id, g && g.de === iaHuella(cfg().clave) ? g.lista : IA_RESPALDO[id])[0] || IA_RESPALDO[id][0];
+      }
+      function rotulo() {
+        btn.textContent = (cfg().modelo ? "Modelo: " + cfg().modelo : "Modelo automático: " + auto()) + " ▾";
+      }
+      function cerrar() { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+      function llenar(lista) {
+        menu.textContent = "";
+        [""].concat(lista).forEach(function (m) {
+          var o = document.createElement("button");
+          o.type = "button";
+          var activa = m === cfg().modelo;
+          o.className = activa ? "activa" : "";
+          o.textContent = (activa ? "✓ " : "") + (m || "Automático (recomendado)");
+          o.addEventListener("click", function () { guardarCfg("modelo", m); cerrar(); rotulo(); btn.focus(); });
+          menu.appendChild(o);
+        });
+      }
+      btn.setAttribute("aria-expanded", "false");
+      btn.addEventListener("click", function () {
+        if (!menu.hidden) { cerrar(); return; }
+        menu.hidden = false; btn.setAttribute("aria-expanded", "true");
+        menu.textContent = "";
+        var espera = document.createElement("button");
+        espera.type = "button"; espera.disabled = true; espera.textContent = "Cargando modelos…";
+        menu.appendChild(espera);
+        iaLista(id).then(function (lista) { llenar(lista); rotulo(); });
+      });
+      inp.addEventListener("input", function () { guardarCfg("clave", inp.value.trim()); cerrar(); rotulo(); });
+      // Al terminar de escribir la clave se consulta la lista, para que el texto muestre el modelo real
+      inp.addEventListener("change", function () { iaLista(id).then(rotulo); });
+      rotulo();
+      if (cfg().clave) iaLista(id).then(rotulo);
+      fila.appendChild(nombre); fila.appendChild(inp);
+      caja.appendChild(btn); caja.appendChild(menu);
+      cfgLista.appendChild(fila);
+      cfgLista.appendChild(caja);
     });
     cfgLista.appendChild(filaCuenta());
   }
