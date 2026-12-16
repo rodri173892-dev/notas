@@ -1160,8 +1160,9 @@
   body.oscuro .fmt-ia-txt.error { color: #ff6b61; }
   @keyframes fmtIaPulso { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
   .fmt-ia-preg { margin-bottom: 8px; font-size: .8rem; opacity: .5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fmt-ia-inp.respondio::placeholder { text-align: center; font-size: .74rem; }
+  .fmt-ia-inp.respondio:placeholder-shown { font-size: .74rem; text-align: center; }
   .fmt-ia-inp.respondio { text-overflow: ellipsis; }
+  .fmt-ia-inp.respondio::placeholder { opacity: var(--pista, 1); }
   .fmt-ia-acc { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
   .fmt-ia-acc button { flex: 1 0 auto; padding: 6px 6px; border: 1px solid rgba(0,0,0,.14); border-radius: 999px; background: none; color: var(--texto); font: inherit; font-size: .76rem; font-weight: 600; cursor: pointer; }
   .fmt-ia-acc button:hover { background: rgba(0,0,0,.07); }
@@ -4094,7 +4095,16 @@
     iaRes.classList.toggle("arriba", quiereArriba ? (cabeArriba || !cabeAbajo) : (!cabeAbajo && cabeArriba));
   }
   // Texto tenue del campo: la invitación a pedir algo o, tras responder, quién contestó
+  var iaDesvanecer = null;
   function iaPista(t) {
+    // «Respondió…» se ve un momento y luego se va poco a poco
+    clearTimeout(iaDesvanecer);
+    iaInp.style.setProperty("--pista", "1");
+    if (/^Respondió/.test(t)) iaDesvanecer = setTimeout(function paso(inicio) {
+      var ya = Date.now(), de = typeof inicio === "number" ? inicio : ya, op = Math.max(0, 1 - (ya - de) / 3000);
+      iaInp.style.setProperty("--pista", op.toFixed(3));
+      if (op > 0) iaDesvanecer = setTimeout(paso, 50, de);
+    }, 2000);
     iaInp.placeholder = t || "Pídele algo a Gemini…";
     iaInp.title = t;
     iaInp.classList.toggle("respondio", !!t);
