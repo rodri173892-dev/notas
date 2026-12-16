@@ -1109,40 +1109,13 @@
   body.oscuro .fmt-btn.activo { background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
   body.oscuro .fmt-sep { background: rgba(255,255,255,.18); }
   /* Teléfono: botón chico de tres puntos al principio del menú. Al tocarlo el menú se encoge hacia el toque y deja libre la barra del teléfono */
-  .fmt-btn.fmt-mas { width: 28px; height: 28px; margin-left: 1px; color: var(--texto-suave); }
-  .fmt-btn.fmt-mas svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
-  .fmt-menu.visible.plegada { opacity: 0; transform: scale(.16); transition: opacity .2s .07s ease-in, transform .3s cubic-bezier(.5, 0, .8, .28); }
-  .fmt-menu.plegada, .fmt-menu.plegada * { pointer-events: none !important; }
-  @media (prefers-reduced-motion: reduce) { .fmt-menu.visible.plegada { transform: none; transition: opacity .12s; } }
-  /* Píldora "Más" debajo del menú: se ensancha y despliega un panel de ajustes (corrector ortográfico) */
-  .fmt-extra { position: absolute; top: calc(100% + 7px); left: 50%; width: 50px; transform: translateX(-50%); display: grid; grid-template-rows: auto 0fr; border-radius: 13px; background: rgba(255,255,255,.92); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 6px 20px rgba(0,0,0,.16); overflow: hidden; transition: width .4s var(--curva), grid-template-rows .4s var(--curva), border-radius .4s var(--curva); }
-  body.oscuro .fmt-extra { background: rgba(38,38,38,.94); border-color: rgba(255,255,255,.1); }
-  .fmt-extra.abierto { width: 236px; grid-template-rows: auto 1fr; border-radius: 16px; }
-  .fmt-extra.arriba { top: auto; bottom: calc(100% + 7px); grid-template-rows: 0fr auto; }
-  .fmt-extra.arriba.abierto { grid-template-rows: 1fr auto; }
-  .fmt-extra.arriba .fmt-extra-cuerpo { order: -1; }
-  .fmt-extra-cab { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 24px; padding: 0 10px; border: 0; background: none; color: var(--texto-suave); font-size: .72rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; }
-  .fmt-extra-cab svg { width: 9px; height: 6px; transition: transform .4s var(--curva); }
-  .fmt-extra.abierto .fmt-extra-cab svg { transform: rotate(180deg); }
-  .fmt-extra-cuerpo { min-height: 0; overflow: hidden; }
-  .fmt-extra-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px 11px 14px; opacity: 0; transform: translateY(-5px); transition: opacity .18s, transform .32s var(--curva); cursor: pointer; }
-  .fmt-extra.arriba .fmt-extra-fila { transform: translateY(5px); }
-  .fmt-extra.abierto .fmt-extra-fila { opacity: 1; transform: none; transition-delay: .1s; }
-  .fmt-extra-txt { font-size: .85rem; font-weight: 600; color: var(--texto); }
-  .fmt-sw { position: relative; flex: none; width: 40px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: rgba(128,128,128,.4); cursor: pointer; transition: background .2s; }
-  .fmt-sw i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .3s var(--curva), background .2s; }
-  .fmt-sw[aria-checked="true"] { background: #222; }
-  .fmt-sw[aria-checked="true"] i { transform: translateX(16px); }
-  body.oscuro .fmt-sw[aria-checked="true"] { background: #ececec; }
-  body.oscuro .fmt-sw[aria-checked="true"] i { background: #222; }
-  @media (prefers-reduced-motion: reduce) { .fmt-extra, .fmt-extra-fila, .fmt-extra-cab svg, .fmt-sw i { transition-duration: .01s !important; transition-delay: 0s !important; } }
   /* Botón de chispas (Gemini): círculo blanco al extremo derecho; al tocarlo la barra se vuelve un campo para escribir la orden */
   .fmt-btn.fmt-ia, body.oscuro .fmt-btn.fmt-ia { width: 32px; height: 32px; margin-left: 1px; background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.28), inset 0 0 0 1px rgba(0,0,0,.08); }
   .fmt-btn.fmt-ia:hover, body.oscuro .fmt-btn.fmt-ia:hover { background: #f1f1f1; }
   .fmt-btn.fmt-ia svg { width: 17px; height: 17px; }
   ::highlight(ia-sel) { background-color: rgba(10,132,255,.42); color: inherit; }
   .fmt-ia-fila { display: none; align-items: center; gap: 5px; width: min(340px, calc(100vw - 44px)); }
-  .fmt-menu.preguntando > .fmt-btn, .fmt-menu.preguntando > .fmt-sep, .fmt-menu.preguntando > .fmt-extra, .fmt-menu.preguntando > .fmt-tamano { display: none !important; }
+  .fmt-menu.preguntando > .fmt-btn, .fmt-menu.preguntando > .fmt-sep, .fmt-menu.preguntando > .fmt-tamano { display: none !important; }
   .fmt-menu.preguntando .fmt-ia-fila { display: flex; animation: fmtIaEntra .24s var(--curva); }
   @keyframes fmtIaEntra { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
   .fmt-ia-inp { flex: 1; min-width: 0; height: 34px; margin: 0; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(0,0,0,.06); color: var(--texto); font: inherit; font-size: 16px; -webkit-user-select: text; user-select: text; outline: none; }
@@ -1179,8 +1152,6 @@
   body.oscuro .fmt-tamano { background: rgba(38,38,38,.94); border-color: rgba(255,255,255,.1); }
   .fmt-tamano.abierto { width: 152px; grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: width .4s var(--curva), grid-template-rows .4s var(--curva), opacity .2s, visibility 0s; }
   .fmt-tamano.arriba { top: auto; bottom: calc(100% + 7px); }
-  .fmt-menu.con-extra .fmt-tamano { top: calc(100% + 40px); }
-  .fmt-menu.con-extra .fmt-tamano.arriba { top: auto; bottom: calc(100% + 40px); }
   .fmt-tamano-cuerpo { min-height: 0; overflow: hidden; }
   .fmt-tamano-fila { position: relative; height: 24px; margin: 0 15px; cursor: pointer; touch-action: none; }
   .fmt-pista { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; background: rgba(0,0,0,.2); }
@@ -1378,6 +1349,27 @@
   .busca-menu-op svg { flex: none; width: 16px; height: 16px; opacity: 0; }
   .busca-menu-op[aria-checked="true"] svg { opacity: 1; }
   @keyframes buscaMenuIn { from { opacity: 0; transform: scale(.94); } }
+  /* ---- Nota abierta en pantalla táctil: la nota se queda quieta y solo se desliza el texto por dentro ----
+     Antes, al tocar y arrastrar en una zona vacía (o al llegar al final/inicio del texto) el navegador
+     tomaba ese gesto para mover la página: rebote, "tirar para recargar" o desplazar el fondo. */
+  html:has(body.bloqueado), body.bloqueado { overflow: hidden; overscroll-behavior: none; }
+  /* Zonas vacías de la hoja: el dedo no mueve nada (los gestos propios de la app siguen funcionando) */
+  .hoja:not(.dos) { touch-action: none; overscroll-behavior: none; }
+  /* El único movimiento permitido es el scroll vertical del texto, y no se contagia a la página */
+  .hoja:not(.dos) .cuerpo { touch-action: pan-y; }
+  .hoja .cuerpo, .hoja-lado .lado-cuerpo { overscroll-behavior-y: contain; }
+  /* ---- Teléfono: la lupa lateral se esconde hacia la derecha mientras escribes ----
+     Se retira con el teclado abierto o con la barra de formato (negritas, tamaño, IA...) a la vista,
+     y vuelve deslizándose cuando se cierran. Con el cajón de búsqueda abierto no se toca. */
+  @media (pointer: coarse) {
+    body .busca-pestana.busca-pestana { transition: opacity .25s, visibility .25s, right .32s var(--curva), width .2s, color .2s, top .35s var(--curva), transform .32s var(--curva); }
+    body.tecl-abierto:not(.busca-dividida) .hoja.abierta ~ .busca-pestana,
+    body:not(.busca-dividida):has(.fmt-menu.visible) .hoja.abierta ~ .busca-pestana {
+      transform: translateX(calc(100% + 24px));
+      top: 50% !important;   /* se va recta hacia la derecha, sin subir con el teclado */
+      pointer-events: none;
+    }
+  }
 </style>
 </head>
 <body>
@@ -4374,103 +4366,6 @@
   }
   // Tocar la nota mientras se pregunta cancela la pregunta
   cuerpo.addEventListener("pointerdown", function () { if (iaModo) iaSalir(false); });
-  /* ---- Teléfono: el botón de tres puntos esconde este menú para dejar ver la barra propia del teléfono ----
-     (La página no puede mostrar ni esconder la barra del teléfono: esa la controla el navegador. Lo que sí se puede es
-     quitar esta barra del camino. Vuelve sola cuando cambia la selección o se elige otro texto.) */
-  var fmtPlegada = false, fmtPlegadaRango = null;
-  if (esTactil) {
-    var btnMas = document.createElement("button");
-    btnMas.type = "button";
-    btnMas.className = "fmt-btn fmt-mas";
-    btnMas.title = "Barra del teléfono"; btnMas.setAttribute("aria-label", "Mostrar la barra del teléfono");
-    btnMas.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>';
-    var sepMas = document.createElement("span");
-    sepMas.className = "fmt-sep";
-    fmt.insertBefore(sepMas, fmt.firstChild);
-    fmt.insertBefore(btnMas, sepMas);
-    btnMas.addEventListener("mousedown", function (e) { e.preventDefault(); });   // no le quita la selección al texto
-    btnMas.addEventListener("click", function (e) {
-      var r = seleccionEnCuerpo();
-      if (!r) return;
-      // El menú se encoge hacia el punto donde se tocó
-      var cm = fmt.getBoundingClientRect(), x = e.clientX, y = e.clientY;
-      if (!x && !y) { var bb = btnMas.getBoundingClientRect(); x = bb.left + bb.width / 2; y = bb.top + bb.height / 2; }
-      fmt.style.transformOrigin = (x - cm.left) + "px " + (y - cm.top) + "px";
-      fmtPlegadaRango = r.cloneRange(); fmtPlegada = true;
-      fmt.inert = true;
-      fmt.classList.add("plegada");
-      setTimeout(function () { if (fmtPlegada) fmt.style.transformOrigin = ""; }, 400);
-    });
-    var desplegarFmt = function () {
-      fmtPlegada = false; fmtPlegadaRango = null;
-      fmt.classList.remove("plegada");
-      fmt.style.transformOrigin = "";
-    };
-    var _actualizarFmt = actualizarFmt;
-    actualizarFmt = function () {
-      if (fmtPlegada) {
-        var r = seleccionEnCuerpo(), g = fmtPlegadaRango;
-        var igual = r && g && abierta && document.activeElement === cuerpo && r.startContainer === g.startContainer && r.startOffset === g.startOffset && r.endContainer === g.endContainer && r.endOffset === g.endOffset;
-        if (igual) return;   // la misma selección: sigue escondido
-        desplegarFmt();      // cambió la selección o se quitó: vuelve el menú
-      }
-      _actualizarFmt();
-    };
-  }
-  /* ---- Teléfono: píldora "Más" bajo el menú de formato ----
-     Se despliega en un panel. Primer ajuste: interruptor global del corrector ortográfico del navegador (las rayitas rojas
-     de las palabras dudosas). Se acuerda de cómo lo dejaste, aunque cierres y abras la app. Por defecto está prendido,
-     que es como se comporta el navegador sin hacer nada. */
-  var CLAVE_CORRECTOR = "notas-corrector-v1", correctorOn = true;
-  if (esTactil) {
-    try { correctorOn = localStorage.getItem(CLAVE_CORRECTOR) !== "0"; } catch (e) {}
-    var aplicarCorrector = function () {
-      Array.prototype.forEach.call(document.querySelectorAll("#titulo, #cuerpo, .lado-titulo, .lado-cuerpo"), function (el) {
-        if (el.spellcheck !== correctorOn) el.spellcheck = correctorOn;
-      });
-    };
-    aplicarCorrector();
-    // Los campos de la segunda nota se crean después: se les aplica al enfocarlos
-    document.addEventListener("focusin", function (e) {
-      if (e.target.matches && e.target.matches("#titulo, #cuerpo, .lado-titulo, .lado-cuerpo") && e.target.spellcheck !== correctorOn) e.target.spellcheck = correctorOn;
-    }, true);
-
-    var extra = document.createElement("div");
-    extra.className = "fmt-extra";
-    extra.innerHTML = '<button type="button" class="fmt-extra-cab" aria-expanded="false"><span>Más</span><svg viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>'
-      + '<div class="fmt-extra-cuerpo"><div class="fmt-extra-fila"><span class="fmt-extra-txt">Corrector ortográfico</span><button type="button" class="fmt-sw" role="switch" aria-label="Corrector ortográfico"><i></i></button></div></div>';
-    fmt.appendChild(extra);
-    fmt.classList.add("con-extra");
-    var extraCab = extra.querySelector(".fmt-extra-cab"), extraSw = extra.querySelector(".fmt-sw"), extraFila = extra.querySelector(".fmt-extra-fila");
-    var pintarSw = function () { extraSw.setAttribute("aria-checked", correctorOn ? "true" : "false"); };
-    pintarSw();
-    var cerrarExtra = function () { extra.classList.remove("abierto"); extraCab.setAttribute("aria-expanded", "false"); };
-    // Nada de esto le quita la selección ni el foco al texto
-    ["mousedown", "pointerdown"].forEach(function (ev) { extra.addEventListener(ev, function (e) { e.preventDefault(); }); });
-    extraCab.addEventListener("click", function () {
-      var abre = !extra.classList.contains("abierto");
-      if (abre) cerrarTam();
-      extra.classList.toggle("abierto", abre);
-      extraCab.setAttribute("aria-expanded", abre ? "true" : "false");
-    });
-    extraFila.addEventListener("click", function () {
-      correctorOn = !correctorOn;
-      pintarSw();
-      aplicarCorrector();
-      try { localStorage.setItem(CLAVE_CORRECTOR, correctorOn ? "1" : "0"); } catch (e) {}
-    });
-    // Si el menú se esconde, el panel vuelve a ser píldora
-    var _ocultarFmt = ocultarFmt;
-    ocultarFmt = function () { cerrarExtra(); _ocultarFmt(); };
-    // Si abajo no cabe la píldora (selección cerca del fondo o del teclado), se pone arriba del menú
-    var _actualizarFmt2 = actualizarFmt;
-    actualizarFmt = function () {
-      _actualizarFmt2();
-      if (!fmt.classList.contains("visible") || extra.classList.contains("abierto")) return;
-      var v = window.visualViewport, fondo = v ? v.offsetTop + v.height : window.innerHeight;
-      extra.classList.toggle("arriba", fondo - fmt.getBoundingClientRect().bottom < 100);
-    };
-  }
   document.body.appendChild(fmt);
 
   function ocultarFmt() { cerrarTam(); iaSalir(false); fmt.classList.remove("visible"); fmt.inert = true; }
