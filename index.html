@@ -4006,43 +4006,104 @@
   document.addEventListener("pointerup", finSel);
   document.addEventListener("pointercancel", finSel);
 
-  /* ---- Teléfono: mientras se selecciona texto no debe salir el teclado ----
-     Al tocar el texto se le dice al navegador inputmode="none" (sin teclado). Solo un toque corto (poner el cursor) lo vuelve a permitir.
-     Si el teclado ya estaba abierto no se toca nada al empezar el toque, pero en cuanto hay texto seleccionado se esconde.
-     Así la pantalla no se mueve y la selección no se corre. En computadora no hace nada. */
+  /* ---- Teléfono: el teclado SOLO sale a mano ----
+     Los campos de la nota llevan siempre inputmode="none", así que tocar, seleccionar o arrastrar nunca abre el teclado.
+     Con la nota abierta, un deslizamiento hacia arriba en la franja de abajo (junto a la rayita) lo abre; hacia abajo, lo cierra y
+     lo deja bloqueado. Al cerrar la nota vuelve a quedar bloqueado. En computadora no hace nada. */
   if (esTactil) {
-    var tocoIni = null, altoMax = window.innerHeight, anchoMax = window.innerWidth;
-    var ponerTeclado = function (si) {
-      if (si) { if (cuerpo.hasAttribute("inputmode")) cuerpo.removeAttribute("inputmode"); }
-      else if (cuerpo.getAttribute("inputmode") !== "none") cuerpo.setAttribute("inputmode", "none");
+    var CAMPOS_NOTA = "#titulo, #cuerpo, .lado-titulo, .lado-cuerpo";
+    var tecladoManual = false, ultimoCampo = null, gestoTecl = null;
+    var aplicarTeclado = function () {
+      Array.prototype.forEach.call(document.querySelectorAll(CAMPOS_NOTA), function (el) {
+        if (tecladoManual) { if (el.hasAttribute("inputmode")) el.removeAttribute("inputmode"); }
+        else if (el.getAttribute("inputmode") !== "none") el.setAttribute("inputmode", "none");
+      });
     };
-    var tecladoAbierto = function () {
-      var v = window.visualViewport;
-      if (!v) return false;
-      if (window.innerWidth !== anchoMax) { anchoMax = window.innerWidth; altoMax = 0; }   // se giró el teléfono
-      altoMax = Math.max(altoMax, window.innerHeight, v.height);
-      return altoMax - v.height > 150;
-    };
-    cuerpo.addEventListener("touchstart", function (e) {
-      if (lectura || e.touches.length !== 1) { tocoIni = null; return; }
-      tocoIni = { t: Date.now(), x: e.touches[0].clientX, y: e.touches[0].clientY };
-      if (!tecladoAbierto()) ponerTeclado(false);
-    }, { passive: true });
-    cuerpo.addEventListener("touchend", function (e) {
-      var t = tocoIni, c = e.changedTouches[0];
-      tocoIni = null;
-      if (!t || !c) return;
-      // Toque corto y quieto = poner el cursor: ahí sí puede salir el teclado
-      if (Date.now() - t.t < 300 && Math.abs(c.clientX - t.x) < 10 && Math.abs(c.clientY - t.y) < 10) ponerTeclado(true);
-    }, { passive: true });
-    cuerpo.addEventListener("touchcancel", function () { tocoIni = null; }, { passive: true });
-    document.addEventListener("selectionchange", function () {
-      if (!abierta || lectura || document.activeElement !== cuerpo) return;
+    var esCampoNota = function (el) { return !!(el && el.matches && el.matches(CAMPOS_NOTA)); };
+    var guardarRangoTecl = function (el) {
+      if (el.tagName === "INPUT") return { a: el.selectionStart, b: el.selectionEnd };
       var s = window.getSelection();
-      if (s && !s.isCollapsed && cuerpo.contains(s.anchorNode)) ponerTeclado(false);
-    });
-    // Al salir del cuerpo (otro campo, cerrar la nota) todo vuelve a la normalidad
-    cuerpo.addEventListener("blur", function () { ponerTeclado(true); });
+      return s && s.rangeCount && el.contains(s.anchorNode) ? s.getRangeAt(0).cloneRange() : null;
+    };
+    var ponerRangoTecl = function (el, r) {
+      if (!r) return;
+      try {
+        if (el.tagName === "INPUT") el.setSelectionRange(r.a, r.b);
+        else { var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+      } catch (e) {}
+    };
+    var abrirTeclado = function () {
+      var el = ultimoCampo && document.contains(ultimoCampo) ? ultimoCampo : cuerpo;
+      var r = guardarRangoTecl(el);
+      tecladoManual = true; aplicarTeclado();
+      el.blur(); el.focus({ preventScroll: true });   // se vuelve a enfocar para que el teléfono lea el cambio y saque el teclado
+      ponerRangoTecl(el, r);
+    };
+    var cerrarTeclado = function () {
+      tecladoManual = false; aplicarTeclado();
+      if (esCampoNota(document.activeElement)) document.activeElement.blur();
+    };
+    // Nada que salga solo: cualquier campo de la nota que se enfoque (incluso los de la segunda nota) ya lo hace bloqueado
+    document.addEventListener("focusin", function (e) {
+      if (!esCampoNota(e.target)) return;
+      ultimoCampo = e.target;
+      if (!tecladoManual && e.target.getAttribute("inputmode") !== "none") e.target.setAttribute("inputmode", "none");
+    }, true);
+
+    // La rayita que indica dónde deslizar (solo con la nota abierta), siempre pegada al borde de abajo de lo visible
+    var tirador = document.createElement("div");
+    tirador.setAttribute("aria-hidden", "true");
+    tirador.style.cssText = "position:fixed;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:999px;background:var(--texto-suave);opacity:.32;z-index:12;pointer-events:none;display:none";
+    document.body.appendChild(tirador);
+    var fondoVisible = function () { var v = window.visualViewport; return v ? v.offsetTop + v.height : window.innerHeight; };
+    var ubicarTirador = function () { tirador.style.top = (fondoVisible() - 36) + "px"; };
+    if (window.visualViewport) { window.visualViewport.addEventListener("resize", ubicarTirador); window.visualViewport.addEventListener("scroll", ubicarTirador); }
+    window.addEventListener("resize", ubicarTirador);
+    var notaLista = function () { return hoja.classList.contains("visible") && !hoja.classList.contains("lectura"); };
+
+    var ini_ = function (e) {
+      gestoTecl = null;
+      if (!notaLista() || e.touches.length !== 1) return;
+      var t = e.touches[0], f = fondoVisible();
+      if (t.clientY < f - 84 || t.clientY > f - 16) return;   // solo la franja de abajo
+      gestoTecl = { x: t.clientX, y: t.clientY, vert: false };
+    };
+    var mov_ = function (e) {
+      if (!gestoTecl) return;
+      var t = e.touches[0], dx = t.clientX - gestoTecl.x, dy = t.clientY - gestoTecl.y;
+      if (!gestoTecl.vert && Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) gestoTecl.vert = true;
+      if (gestoTecl.vert && e.cancelable) e.preventDefault();   // mientras se desliza ahí, el texto no se mueve
+    };
+    var fin_ = function (e) {
+      var g = gestoTecl; gestoTecl = null;
+      if (!g || !g.vert || e.type === "touchcancel") return;
+      var t = e.changedTouches[0], dy = t.clientY - g.y, dx = t.clientX - g.x;
+      if (Math.abs(dy) < 36 || Math.abs(dx) > Math.abs(dy)) return;
+      if (dy < 0) abrirTeclado(); else cerrarTeclado();
+    };
+    var armado = false;
+    var armarGesto = function (si) {
+      if (si === armado) return;
+      armado = si;
+      var f = si ? "addEventListener" : "removeEventListener";
+      document[f]("touchstart", ini_, { passive: true, capture: true });
+      document[f]("touchmove", mov_, { passive: false, capture: true });
+      document[f]("touchend", fin_, { passive: true, capture: true });
+      document[f]("touchcancel", fin_, { passive: true, capture: true });
+    };
+    // Cada vez que la nota se abre, se cierra o cambia a modo lectura
+    var vigilarHoja = function () {
+      var visible = hoja.classList.contains("visible");
+      if (visible) aplicarTeclado();
+      else { tecladoManual = false; ultimoCampo = null; gestoTecl = null; aplicarTeclado(); }
+      var lista = notaLista();
+      armarGesto(lista);
+      tirador.style.display = lista ? "block" : "none";
+      if (lista) ubicarTirador();
+    };
+    new MutationObserver(vigilarHoja).observe(hoja, { attributes: true, attributeFilter: ["class"] });
+    aplicarTeclado();
+    vigilarHoja();
   }
 
   $("cerrar").addEventListener("click", function () { cerrar(false); });
