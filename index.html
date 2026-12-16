@@ -614,7 +614,18 @@
     body .hoja.abierta:not(.lectura) ~ .dh { z-index: 12; opacity: 1; visibility: visible; --lado: clamp(28px, calc(var(--hueco, 40px) - 6px), 36px); bottom: calc((var(--hueco, 40px) - var(--lado)) / 2); }
     body .hoja.abierta:not(.lectura) ~ .dh button { opacity: 1; width: var(--lado); height: var(--lado); }
     body .dh.dh.dh { width: max-content; transform-origin: 100% 100%; transition: opacity .25s, visibility .25s, left .35s var(--curva), bottom .35s var(--curva), transform .35s var(--curva); }
-    body .dh.dh.dh.teclado { --lado: 36px; left: calc(100% - 10px); transform: translateX(-100%) scale(.8); bottom: calc(var(--teclado, 0px) + 8px); }
+    /* Con el teclado abierto, deshacer/rehacer se achican y se van a la izquierda, justo encima de él */
+    body .dh.dh.dh { transform-origin: 0 100%; }
+    body .dh.dh.dh.teclado { --lado: 36px; left: 10px; transform: scale(.8); bottom: calc(var(--teclado, 0px) + 8px); }
+    /* Botón de teclado: siempre a la derecha, a la altura de deshacer/rehacer; con el teclado abierto solo se achica, no se mueve */
+    .tecl { display: none; }
+    .tecl { position: fixed; right: 10px; z-index: 6; width: 38px; height: 38px; place-items: center; padding: 0; border: 1px solid var(--borde); border-radius: 50%; background: var(--superficie); color: var(--texto); box-shadow: 0 2px 8px rgba(0,0,0,.25); cursor: pointer; touch-action: manipulation; opacity: 0; visibility: hidden; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+    .tecl svg { width: 18px; height: 18px; }
+    .tecl:active { filter: brightness(.92); }
+    .tecl.abierto { background: var(--texto); border-color: var(--texto); color: var(--superficie); }
+    body .hoja.abierta:not(.lectura) ~ .tecl { display: grid; z-index: 12; opacity: 1; visibility: visible; --lado: clamp(28px, calc(var(--hueco, 40px) - 6px), 36px); width: var(--lado); height: var(--lado); bottom: calc((var(--hueco, 40px) - var(--lado)) / 2); }
+    body .tecl.tecl.tecl { transform-origin: 100% 100%; transition: opacity .25s, visibility .25s, bottom .35s var(--curva), transform .35s var(--curva), background .15s, color .15s; }
+    body .tecl.tecl.tecl.teclado { --lado: 36px; transform: scale(.8); bottom: calc(var(--teclado, 0px) + 8px); }
   }
   /* Cerrar nota: bolita montada en la mera esquina de arriba a la izquierda, como una etiqueta */
   .icono.cerrar-fuera { --alto: min(680px, 90vh); position: fixed; z-index: 11; width: 30px; height: 30px; top: max(2px, calc((100vh - var(--alto)) / 2 - 9px)); left: max(2px, calc(50% - 340px)); background: #f2f2f2; color: #555; box-shadow: 0 1px 5px rgba(0,0,0,.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, visibility 0s .12s, background .15s, transform .1s; }
@@ -1137,6 +1148,13 @@
   body.busca-abierta .busca-cambiar, body.busca-arrastrando .busca-cambiar { display: none !important; }
   .busca-cambiar:hover, .busca-cambiar:focus-visible { width: 36px; color: var(--texto); outline: none; }
   .busca-cambiar svg { flex: none; width: 20px; height: 20px; }
+  /* Con el teclado abierto (en el teléfono), la lupa y el botón de cambiar de carta suben para quedar siempre arriba de
+     deshacer / rehacer / teclado, que van pegados al teclado. Sin teclado no cambia nada. */
+  body .busca-pestana.busca-pestana { transition: opacity .25s, visibility .25s, right .32s var(--curva), width .2s, color .2s, top .35s var(--curva); }
+  body .busca-cambiar.busca-cambiar { transition: width .2s, color .2s, top .35s var(--curva); }
+  body.tecl-abierto .hoja.abierta:not(.lectura) ~ .busca-pestana { top: max(44px, min(50%, calc(100% - var(--teclado-alto, 0px) - 21px - 60px))); }
+  body.tecl-abierto:has(.busca-cambiar.visible) .hoja.abierta:not(.lectura) ~ .busca-pestana { top: max(44px, min(50%, calc(100% - var(--teclado-alto, 0px) - 21px - 112px))); }
+  body.tecl-abierto .hoja.abierta:not(.lectura) ~ .busca-cambiar { top: calc(max(44px, min(50%, calc(100% - var(--teclado-alto, 0px) - 21px - 112px))) + 36px); }
   /* ---- Selección múltiple ---- */
   .hoja.abierta ~ #menu #menuSelWrap { display: none; }
   .msel-barra { position: fixed; z-index: 44; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); display: none; align-items: center; gap: 6px; max-width: calc(100vw - 16px); padding: 6px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,.84); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(0,0,0,.1); box-shadow: 0 8px 28px rgba(0,0,0,.25); transform: translateX(-50%); }
@@ -4006,18 +4024,28 @@
   document.addEventListener("pointerup", finSel);
   document.addEventListener("pointercancel", finSel);
 
-  /* ---- Teléfono: el teclado SOLO sale a mano ----
+  /* ---- Teléfono: el teclado SOLO sale a mano, con el botón de teclado (junto a deshacer / rehacer) ----
      Los campos de la nota llevan siempre inputmode="none", así que tocar, seleccionar o arrastrar nunca abre el teclado.
-     Con la nota abierta, un deslizamiento hacia arriba en la franja de abajo (junto a la rayita) lo abre; hacia abajo, lo cierra y
-     lo deja bloqueado. Al cerrar la nota vuelve a quedar bloqueado. En computadora no hace nada. */
+     El botón lo abre y lo cierra; al cerrarlo (o al cerrar la nota) queda bloqueado otra vez. En computadora no hace nada. */
+  var alCambiarTeclado = null;
   if (esTactil) {
     var CAMPOS_NOTA = "#titulo, #cuerpo, .lado-titulo, .lado-cuerpo";
-    var tecladoManual = false, ultimoCampo = null, gestoTecl = null;
+    var tecladoManual = false, tecladoVisto = false, ultimoCampo = null;
+    var btnTecl = document.createElement("button");
+    btnTecl.type = "button"; btnTecl.className = "tecl";
+    btnTecl.title = "Teclado"; btnTecl.setAttribute("aria-label", "Teclado"); btnTecl.setAttribute("aria-pressed", "false");
+    btnTecl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>';
+    document.body.appendChild(btnTecl);
+    var pintarBtnTecl = function () {
+      btnTecl.classList.toggle("abierto", tecladoManual);
+      btnTecl.setAttribute("aria-pressed", tecladoManual ? "true" : "false");
+    };
     var aplicarTeclado = function () {
       Array.prototype.forEach.call(document.querySelectorAll(CAMPOS_NOTA), function (el) {
         if (tecladoManual) { if (el.hasAttribute("inputmode")) el.removeAttribute("inputmode"); }
         else if (el.getAttribute("inputmode") !== "none") el.setAttribute("inputmode", "none");
       });
+      pintarBtnTecl();
     };
     var esCampoNota = function (el) { return !!(el && el.matches && el.matches(CAMPOS_NOTA)); };
     var guardarRangoTecl = function (el) {
@@ -4035,75 +4063,39 @@
     var abrirTeclado = function () {
       var el = ultimoCampo && document.contains(ultimoCampo) ? ultimoCampo : cuerpo;
       var r = guardarRangoTecl(el);
-      tecladoManual = true; aplicarTeclado();
+      tecladoManual = true; tecladoVisto = false; aplicarTeclado();
       el.blur(); el.focus({ preventScroll: true });   // se vuelve a enfocar para que el teléfono lea el cambio y saque el teclado
       ponerRangoTecl(el, r);
     };
     var cerrarTeclado = function () {
-      tecladoManual = false; aplicarTeclado();
+      tecladoManual = false; tecladoVisto = false; aplicarTeclado();
       if (esCampoNota(document.activeElement)) document.activeElement.blur();
     };
-    // Nada que salga solo: cualquier campo de la nota que se enfoque (incluso los de la segunda nota) ya lo hace bloqueado
+    // Sin robar el foco ni la selección al tocar el botón
+    ["pointerdown", "mousedown"].forEach(function (ev) { btnTecl.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); }); });
+    btnTecl.addEventListener("click", function (e) { e.stopPropagation(); if (tecladoManual) cerrarTeclado(); else abrirTeclado(); });
+    // Cualquier campo de la nota que se enfoque (incluso los de la segunda nota) ya lo hace bloqueado
     document.addEventListener("focusin", function (e) {
       if (!esCampoNota(e.target)) return;
       ultimoCampo = e.target;
       if (!tecladoManual && e.target.getAttribute("inputmode") !== "none") e.target.setAttribute("inputmode", "none");
     }, true);
-
-    // La rayita que indica dónde deslizar (solo con la nota abierta), siempre pegada al borde de abajo de lo visible
-    var tirador = document.createElement("div");
-    tirador.setAttribute("aria-hidden", "true");
-    tirador.style.cssText = "position:fixed;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:999px;background:var(--texto-suave);opacity:.32;z-index:12;pointer-events:none;display:none";
-    document.body.appendChild(tirador);
-    var fondoVisible = function () { var v = window.visualViewport; return v ? v.offsetTop + v.height : window.innerHeight; };
-    var ubicarTirador = function () { tirador.style.top = (fondoVisible() - 36) + "px"; };
-    if (window.visualViewport) { window.visualViewport.addEventListener("resize", ubicarTirador); window.visualViewport.addEventListener("scroll", ubicarTirador); }
-    window.addEventListener("resize", ubicarTirador);
-    var notaLista = function () { return hoja.classList.contains("visible") && !hoja.classList.contains("lectura"); };
-
-    var ini_ = function (e) {
-      gestoTecl = null;
-      if (!notaLista() || e.touches.length !== 1) return;
-      var t = e.touches[0], f = fondoVisible();
-      if (t.clientY < f - 84 || t.clientY > f - 16) return;   // solo la franja de abajo
-      gestoTecl = { x: t.clientX, y: t.clientY, vert: false };
+    // Lo llama el detector de teclado de deshacer/rehacer: el botón se achica con el teclado, y si el teclado se esconde solo
+    // (por ejemplo con el gesto de atrás del teléfono) todo vuelve a quedar bloqueado
+    alCambiarTeclado = function (abierto, alto) {
+      btnTecl.classList.toggle("teclado", abierto);
+      btnTecl.style.setProperty("--teclado", alto);
+      document.body.classList.toggle("tecl-abierto", abierto);
+      document.documentElement.style.setProperty("--teclado-alto", alto || "0px");
+      if (abierto) tecladoVisto = true;
+      else if (tecladoVisto) { tecladoVisto = false; if (tecladoManual) { tecladoManual = false; aplicarTeclado(); } }
     };
-    var mov_ = function (e) {
-      if (!gestoTecl) return;
-      var t = e.touches[0], dx = t.clientX - gestoTecl.x, dy = t.clientY - gestoTecl.y;
-      if (!gestoTecl.vert && Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) gestoTecl.vert = true;
-      if (gestoTecl.vert && e.cancelable) e.preventDefault();   // mientras se desliza ahí, el texto no se mueve
-    };
-    var fin_ = function (e) {
-      var g = gestoTecl; gestoTecl = null;
-      if (!g || !g.vert || e.type === "touchcancel") return;
-      var t = e.changedTouches[0], dy = t.clientY - g.y, dx = t.clientX - g.x;
-      if (Math.abs(dy) < 36 || Math.abs(dx) > Math.abs(dy)) return;
-      if (dy < 0) abrirTeclado(); else cerrarTeclado();
-    };
-    var armado = false;
-    var armarGesto = function (si) {
-      if (si === armado) return;
-      armado = si;
-      var f = si ? "addEventListener" : "removeEventListener";
-      document[f]("touchstart", ini_, { passive: true, capture: true });
-      document[f]("touchmove", mov_, { passive: false, capture: true });
-      document[f]("touchend", fin_, { passive: true, capture: true });
-      document[f]("touchcancel", fin_, { passive: true, capture: true });
-    };
-    // Cada vez que la nota se abre, se cierra o cambia a modo lectura
-    var vigilarHoja = function () {
-      var visible = hoja.classList.contains("visible");
-      if (visible) aplicarTeclado();
-      else { tecladoManual = false; ultimoCampo = null; gestoTecl = null; aplicarTeclado(); }
-      var lista = notaLista();
-      armarGesto(lista);
-      tirador.style.display = lista ? "block" : "none";
-      if (lista) ubicarTirador();
-    };
-    new MutationObserver(vigilarHoja).observe(hoja, { attributes: true, attributeFilter: ["class"] });
+    // Al abrir, cerrar la nota o pasarla a modo lectura
+    new MutationObserver(function () {
+      if (hoja.classList.contains("visible")) aplicarTeclado();
+      else { tecladoManual = false; tecladoVisto = false; ultimoCampo = null; aplicarTeclado(); }
+    }).observe(hoja, { attributes: true, attributeFilter: ["class"] });
     aplicarTeclado();
-    vigilarHoja();
   }
 
   $("cerrar").addEventListener("click", function () { cerrar(false); });
@@ -7788,6 +7780,7 @@
       // Cuánto tapa el teclado (0 si el navegador ya encoge la página)
       cajaDH.style.setProperty("--teclado", Math.max(0, window.innerHeight - v.height - v.offsetTop) + "px");
       cajaDH.classList.toggle("teclado", altoLibre - alto > 150);
+      if (alCambiarTeclado) alCambiarTeclado(cajaDH.classList.contains("teclado"), cajaDH.style.getPropertyValue("--teclado"));
     };
     window.visualViewport.addEventListener("resize", verTeclado);
     window.visualViewport.addEventListener("scroll", verTeclado);
