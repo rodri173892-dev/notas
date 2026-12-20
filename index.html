@@ -639,9 +639,19 @@
     .tecl.aviso::before { animation: tecl-aro .75s cubic-bezier(.2, .6, .3, 1) both; }
     .tecl.aviso::after { animation: tecl-aro .75s cubic-bezier(.2, .6, .3, 1) .18s both; }
     @keyframes tecl-aro { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2); opacity: 0; } }
+    /* Segundo intento seguido: el aro es un poco más rápido, se abre más y pasa poco a poco de su color a rojo */
+    .tecl.aviso.fuerte::before { animation: tecl-aro-fuerte .5s cubic-bezier(.2, .6, .3, 1) both; }
+    .tecl.aviso.fuerte::after { animation: tecl-aro-fuerte .5s cubic-bezier(.2, .6, .3, 1) .12s both; }
+    @keyframes tecl-aro-fuerte {
+      0% { transform: scale(1); opacity: .6; border-color: var(--texto); }
+      55% { opacity: .5; border-color: #ff3b30; }
+      100% { transform: scale(2.6); opacity: 0; border-color: #ff3b30; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .tecl.aviso::before, .tecl.aviso::after { animation-name: tecl-aro-quieto; }
       @keyframes tecl-aro-quieto { 0% { opacity: .5; } 100% { opacity: 0; } }
+      .tecl.aviso.fuerte::before, .tecl.aviso.fuerte::after { animation-name: tecl-aro-quieto-rojo; }
+      @keyframes tecl-aro-quieto-rojo { 0% { opacity: .6; border-color: var(--texto); } 100% { opacity: 0; border-color: #ff3b30; } }
     }
   }
   /* Cerrar nota: bolita montada en la mera esquina de arriba a la izquierda, como una etiqueta */
@@ -4556,11 +4566,15 @@
 
   /* ---- Teléfono: el teclado SOLO sale a mano, con el botón de teclado (junto a deshacer / rehacer) ----
      Los campos de la nota llevan siempre inputmode="none", así que tocar, seleccionar o arrastrar nunca abre el teclado.
-     El botón lo abre y lo cierra; al cerrarlo (o al cerrar la nota) queda bloqueado otra vez. En computadora no hace nada. */
+     El botón lo abre y lo cierra; al cerrarlo (o al cerrar la nota) queda bloqueado otra vez. En computadora no hace nada.
+     Además, tocar el texto 3 veces seguidas (cada toque a menos de ESPERA_INTENTO del anterior) abre el teclado solo:
+     1.er toque = aro normal; 2.º = aro más rápido, más grande y que se pone rojo; 3.º = abre el teclado. Si pasa más tiempo, se empieza de nuevo. */
   var alCambiarTeclado = null;
   if (esTactil) {
     var CAMPOS_NOTA = "#titulo, #cuerpo, .lado-titulo, .lado-cuerpo";
     var tecladoManual = false, tecladoVisto = false, ultimoCampo = null;
+    var ESPERA_INTENTO = 3000;   // ms máximos entre un toque y el siguiente para que cuenten como seguidos
+    var intentosTecl = 0, ultimoIntentoTecl = 0;
     var btnTecl = document.createElement("button");
     btnTecl.type = "button"; btnTecl.className = "tecl";
     btnTecl.title = "Teclado"; btnTecl.setAttribute("aria-label", "Teclado"); btnTecl.setAttribute("aria-pressed", "false");
@@ -4593,6 +4607,7 @@
     var abrirTeclado = function () {
       var el = ultimoCampo && document.contains(ultimoCampo) ? ultimoCampo : cuerpo;
       var r = guardarRangoTecl(el);
+      intentosTecl = 0; clearTimeout(avisoT); btnTecl.classList.remove("aviso", "fuerte");
       tecladoManual = true; tecladoVisto = false; aplicarTeclado();
       el.blur(); el.focus({ preventScroll: true });   // se vuelve a enfocar para que el teléfono lea el cambio y saque el teclado
       ponerRangoTecl(el, r);
@@ -4606,14 +4621,20 @@
     btnTecl.addEventListener("click", function (e) { e.stopPropagation(); if (tecladoManual) cerrarTeclado(); else abrirTeclado(); });
     // Si se toca el texto o el título con el teclado bloqueado, el botón avisa con los aros (por si se olvidó que ahora es a mano)
     var avisoT = 0;
-    var avisarTecl = function () {
-      btnTecl.classList.remove("aviso"); void btnTecl.offsetWidth; btnTecl.classList.add("aviso");   // se reinicia si se toca varias veces
+    var avisarTecl = function (fuerte) {
+      btnTecl.classList.remove("aviso", "fuerte"); void btnTecl.offsetWidth;   // se reinicia si se toca varias veces
+      btnTecl.classList.add("aviso"); if (fuerte) btnTecl.classList.add("fuerte");
       clearTimeout(avisoT);
-      avisoT = setTimeout(function () { btnTecl.classList.remove("aviso"); }, 1000);
+      avisoT = setTimeout(function () { btnTecl.classList.remove("aviso", "fuerte"); }, 1000);
     };
     document.addEventListener("click", function (e) {
       if (tecladoManual || !hoja.classList.contains("abierta") || hoja.classList.contains("lectura")) return;
-      if (e.target.closest && e.target.closest(CAMPOS_NOTA)) avisarTecl();   // "click" solo sale con un toque, no al seleccionar ni al hacer scroll
+      if (!(e.target.closest && e.target.closest(CAMPOS_NOTA))) return;   // "click" solo sale con un toque, no al seleccionar ni al hacer scroll
+      var ahora = Date.now();
+      if (intentosTecl > 0 && ahora - ultimoIntentoTecl > ESPERA_INTENTO) intentosTecl = 0;   // pasó mucho tiempo: se empieza de nuevo
+      intentosTecl++; ultimoIntentoTecl = ahora;
+      if (intentosTecl >= 3) abrirTeclado();   // tercer toque seguido: el teclado sale solo
+      else avisarTecl(intentosTecl === 2);     // 1.º aro normal, 2.º aro rápido, grande y rojo
     }, true);
     // Cualquier campo de la nota que se enfoque (incluso los de la segunda nota) ya lo hace bloqueado
     document.addEventListener("focusin", function (e) {
@@ -4634,13 +4655,14 @@
     // Al abrir, cerrar la nota o pasarla a modo lectura
     new MutationObserver(function () {
       if (hoja.classList.contains("visible")) aplicarTeclado();
-      else { tecladoManual = false; tecladoVisto = false; ultimoCampo = null; aplicarTeclado(); }
+      else { tecladoManual = false; tecladoVisto = false; ultimoCampo = null; intentosTecl = 0; aplicarTeclado(); }
     }).observe(hoja, { attributes: true, attributeFilter: ["class"] });
     aplicarTeclado();
   }
 
   $("cerrar").addEventListener("click", function () { cerrar(false); });
-  $("fondo").addEventListener("click", function () { cerrar(false); });
+  // Tocar fuera de la nota la cierra solo en computadora; en el teléfono (sin puntero con hover) únicamente la X la cierra, para evitar cierres por toques sin querer
+  $("fondo").addEventListener("click", function () { if (matchMedia("(hover: none)").matches) return; cerrar(false); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if (arr && arr.moviendo) soltarArrastre(true);
