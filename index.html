@@ -1210,6 +1210,9 @@
   .lado-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 16px 24px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: none; }
   .lado-cuerpo::-webkit-scrollbar { display: none; }
   .lado-titulo:focus, .lado-cuerpo:focus { outline: none; }
+  /* Teléfono con el teclado abierto: espacio extra al final del texto, solo para poder deslizarlo por encima del teclado (la nota no cambia de tamaño) */
+  body.tecl-abierto .hoja .cuerpo { padding-bottom: calc(64px + var(--teclado-alto, 0px)); scroll-padding-bottom: calc(64px + var(--teclado-alto, 0px)); }
+  body.tecl-abierto .hoja-lado .lado-cuerpo { padding-bottom: calc(24px + var(--teclado-alto, 0px)); }
   .lado-zona { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; border: 2px dashed rgba(128,128,128,.6); border-radius: inherit; background: rgba(128,128,128,.1); font-size: 1rem; color: var(--texto-suave); text-align: center; }
   .hoja-lado.zona .lado-zona { display: flex; }
   .hoja-lado.zona.sobre .lado-zona { border-color: #2f80ff; background: rgba(47,128,255,.16); color: var(--texto); }
@@ -4644,7 +4647,33 @@
     }, true);
     // Lo llama el detector de teclado de deshacer/rehacer: el botón se achica con el teclado, y si el teclado se esconde solo
     // (por ejemplo con el gesto de atrás del teléfono) todo vuelve a quedar bloqueado
+    // Al salir el teclado, el texto se desliza solo (la nota no se mueve ni se encoge) para dejar la línea donde escribes centrada, justo encima del teclado.
+    // Si el cursor ya se ve bien, no se mueve nada.
+    var tCentrar = 0, estabaAbiertoTecl = false, ultAltoTecl = "";
+    var rectCursor = function (el) {
+      var sl = window.getSelection();
+      if (!sl || !sl.rangeCount || !el.contains(sl.focusNode)) return null;
+      var r = sl.getRangeAt(0).cloneRange(); r.collapse(false);
+      var rs = r.getClientRects(), b = rs.length ? rs[rs.length - 1] : r.getBoundingClientRect();
+      if (!b || (!b.height && !b.top)) {   // línea vacía: se usa el elemento donde está el cursor
+        var n = sl.focusNode; n = n && n.nodeType === 1 ? n : (n && n.parentElement);
+        b = n && n !== el ? n.getBoundingClientRect() : null;
+      }
+      return b;
+    };
+    var centrarCursor = function () {
+      var el = document.activeElement, vv = window.visualViewport;
+      if (!vv || !el || !el.matches || !el.matches("#cuerpo, .lado-cuerpo")) return;
+      var b = rectCursor(el); if (!b) return;
+      var er = el.getBoundingClientRect();
+      var arriba = er.top, abajo = Math.min(er.bottom, vv.offsetTop + vv.height) - 56;   // 56 px: lugar de los botones de deshacer / rehacer / teclado
+      if (abajo - arriba < 60) return;
+      if (b.top >= arriba + 8 && b.bottom <= abajo - 8) return;   // ya se ve bien
+      el.scrollBy({ top: (b.top + b.height / 2) - (arriba + abajo) / 2, behavior: "smooth" });
+    };
     alCambiarTeclado = function (abierto, alto) {
+      if (abierto && (!estabaAbiertoTecl || alto !== ultAltoTecl)) { clearTimeout(tCentrar); tCentrar = setTimeout(centrarCursor, 140); }
+      estabaAbiertoTecl = abierto; ultAltoTecl = alto;
       btnTecl.classList.toggle("teclado", abierto);
       btnTecl.style.setProperty("--teclado", alto);
       document.body.classList.toggle("tecl-abierto", abierto);
