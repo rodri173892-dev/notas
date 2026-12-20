@@ -844,6 +844,12 @@
   .pe-pista.arrastrada.aterriza { box-shadow: none; transition: top .25s var(--curva), box-shadow .25s; }
   body.arrastrando .pe-pista:not(.arrastrada):hover { background: none; }
   body.arrastrando .pe-pista:not(.arrastrada)::before { opacity: 0; transition: none; }
+  /* Teléfono: mantener presionado el círculo del número convierte todos los números en rayitas de agarre (≡) y deja reordenar */
+  .pe-pista .pe-num { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: opacity .35s ease, color .2s ease; }
+  .pe-pista .pe-num::before { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 12px; transform: translate(-50%, -50%) scaleX(.5); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .28s var(--curva);
+    background: linear-gradient(var(--texto-suave), var(--texto-suave)) center top / 100% 2px no-repeat, linear-gradient(var(--texto-suave), var(--texto-suave)) center / 100% 2px no-repeat, linear-gradient(var(--texto-suave), var(--texto-suave)) center bottom / 100% 2px no-repeat; }
+  #etqPistas.modo-agarre .pe-pista .pe-num { color: transparent; }
+  #etqPistas.modo-agarre .pe-pista .pe-num::before { opacity: 1; transform: translate(-50%, -50%); }
   .pe-hueco { border: 2px dashed var(--borde); border-radius: 8px; background: rgba(0,0,0,.03); }
   .pe-pista-tit { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.02rem; font-weight: 600; }
   @media (max-width: 720px) {
@@ -7474,6 +7480,8 @@
       f.addEventListener("click", function (e) {
         if (Date.now() - finArrastre < 400) return;   // acaba de soltar una fila arrastrada
         if (e.target.closest(".pe-play") && f.classList.contains("con-audio")) { tocarFila(n.id); return; }
+        // Teléfono: el círculo del número es solo para arrastrar; un toque ahí no abre la nota
+        if (e.detail > 0 && (e.pointerType === "touch" || (!e.pointerType && matchMedia("(hover: none)").matches)) && enCirculoNum(e.clientX, e.clientY, f)) return;
         abrir(n.id, f);
       });
       albumLista.appendChild(f);
@@ -7554,6 +7562,7 @@
     if (!fila) return;
     e.preventDefault();
     if (abierta || ocupado) return;
+    if (arrP && arrP.tactil) return;   // dedo mantenido sobre el círculo del número: solo arrastre, nunca el menú de opciones
     if (arrP) cancelarP();
     abrirMenuPista(e.clientX, e.clientY, fila.getAttribute("data-id"));
   });
@@ -7566,13 +7575,20 @@
   /* ---- Reordenar la playlist: mantén presionada una fila un instante y deslízala (igual que en el inicio) ----
      El orden se guarda en las mismas notas, así que también cambia su lugar en el inicio. */
   var arrP = null;
-  var ESPERA_ARRASTRE_TACTIL_P = 500;   // en el teléfono hay que mantener más tiempo que con el mouse (ESPERA_ARRASTRE)
-  var ZONA_NUM_P = 56;                  // ancho (px, desde el borde izquierdo de la fila) de la zona de los números donde se puede agarrar
+  var ESPERA_ARRASTRE_TACTIL_P = 350;   // en el teléfono, ms que hay que mantener el dedo sobre el círculo del número para activar el arrastre
+  var RADIO_NUM_P = 26;                 // radio (px) del círculo imaginario alrededor de cada número: en el teléfono solo ahí se agarra la fila
+  function enCirculoNum(x, y, fila) {
+    var n = fila.querySelector(".pe-num");
+    if (!n) return false;
+    var r = n.getBoundingClientRect();
+    return Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) <= RADIO_NUM_P;
+  }
   function cancelarP() {
     if (!arrP || arrP.moviendo || arrP.aterrizando) return;
     clearTimeout(arrP.timer);
     arrP.fila.classList.remove("agarrada");
     document.body.classList.remove("arrastrando");
+    albumLista.classList.remove("modo-agarre");
     if (arrP.armado) finArrastre = Date.now();
     arrP = null;
   }
@@ -7580,9 +7596,9 @@
     if (e.button !== 0 || e.isPrimary === false || arrP || abierta || ocupado || arr) return;
     var fila = e.target.closest(".pe-pista");
     if (!fila || albumLista.children.length < 2 || e.target.closest(".pe-play")) return;
-    // Teléfono: solo se agarra desde la zona de los números (izquierda), para que al hacer scroll con el dedo no se reordene sin querer
+    // Teléfono: solo se agarra desde el círculo del número, para que al hacer scroll con el dedo no se reordene sin querer
     var tactil = e.pointerType === "touch";
-    if (tactil && e.clientX - fila.getBoundingClientRect().left > ZONA_NUM_P) return;
+    if (tactil && !enCirculoNum(e.clientX, e.clientY, fila)) return;
     arrP = { fila: fila, id: fila.getAttribute("data-id"), x0: e.clientX, y0: e.clientY, py: e.clientY,
              pid: e.pointerId, armado: false, moviendo: false, aterrizando: false, tactil: tactil };
     arrP.timer = setTimeout(function () {
@@ -7590,6 +7606,7 @@
       arrP.armado = true;
       arrP.fila.classList.add("agarrada");
       document.body.classList.add("arrastrando");
+      if (arrP.tactil) albumLista.classList.add("modo-agarre");   // los números se vuelven rayitas de agarre
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {}
     }, tactil ? ESPERA_ARRASTRE_TACTIL_P : ESPERA_ARRASTRE);
   });
@@ -7704,6 +7721,7 @@
       guardar();
       Array.prototype.forEach.call(albumLista.querySelectorAll(".pe-num"), function (el, i) { el.textContent = i + 1; });
       document.body.classList.remove("arrastrando");
+      albumLista.classList.remove("modo-agarre");
       finArrastre = Date.now();
       ocupado = false;
       arrP = null;
