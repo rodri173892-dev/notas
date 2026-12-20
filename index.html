@@ -844,12 +844,13 @@
   .pe-pista.arrastrada.aterriza { box-shadow: none; transition: top .25s var(--curva), box-shadow .25s; }
   body.arrastrando .pe-pista:not(.arrastrada):hover { background: none; }
   body.arrastrando .pe-pista:not(.arrastrada)::before { opacity: 0; transition: none; }
-  /* Teléfono: mantener presionado el círculo del número convierte todos los números en rayitas de agarre (≡) y deja reordenar */
-  .pe-pista .pe-num { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: opacity .35s ease, color .2s ease; }
-  .pe-pista .pe-num::before { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 12px; transform: translate(-50%, -50%) scaleX(.5); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .28s var(--curva);
-    background: linear-gradient(var(--texto-suave), var(--texto-suave)) center top / 100% 2px no-repeat, linear-gradient(var(--texto-suave), var(--texto-suave)) center / 100% 2px no-repeat, linear-gradient(var(--texto-suave), var(--texto-suave)) center bottom / 100% 2px no-repeat; }
-  #etqPistas.modo-agarre .pe-pista .pe-num { color: transparent; }
-  #etqPistas.modo-agarre .pe-pista .pe-num::before { opacity: 1; transform: translate(-50%, -50%); }
+  /* Teléfono: mantener presionado el círculo del número convierte todos los números en rayitas de agarre (≡), con un morph corto de número a rayas y de rayas a número */
+  .pe-pista .pe-num { position: relative; height: 24px; transition: opacity .35s ease, color .14s ease, font-size .16s var(--curva); }
+  @media (hover: none) { .pe-pista .pe-num { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+  .pe-pista .pe-num::before { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 9px; transform: translate(-50%, -50%) scale(.4); opacity: 0; pointer-events: none; transition: opacity .14s ease, transform .18s var(--curva);
+    background: linear-gradient(var(--texto-suave), var(--texto-suave)) center top / 100% 1.5px no-repeat, linear-gradient(var(--texto-suave), var(--texto-suave)) center / 100% 1.5px no-repeat, linear-gradient(var(--texto-suave), var(--texto-suave)) center bottom / 100% 1.5px no-repeat; }
+  #etqPistas.modo-agarre .pe-pista .pe-num { color: transparent; font-size: .3rem; }
+  #etqPistas.modo-agarre .pe-pista .pe-num::before { opacity: 1; transform: translate(-50%, -50%) scale(1); transition-delay: .03s; }
   .pe-hueco { border: 2px dashed var(--borde); border-radius: 8px; background: rgba(0,0,0,.03); }
   .pe-pista-tit { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.02rem; font-weight: 600; }
   @media (max-width: 720px) {
