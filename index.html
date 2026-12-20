@@ -4573,7 +4573,7 @@
   if (esTactil) {
     var CAMPOS_NOTA = "#titulo, #cuerpo, .lado-titulo, .lado-cuerpo";
     var tecladoManual = false, tecladoVisto = false, ultimoCampo = null;
-    var ESPERA_INTENTO = 3000;   // ms máximos entre un toque y el siguiente para que cuenten como seguidos
+    var ESPERA_INTENTO = 1700;   // ms máximos entre un toque y el siguiente para que cuenten como seguidos
     var intentosTecl = 0, ultimoIntentoTecl = 0;
     var btnTecl = document.createElement("button");
     btnTecl.type = "button"; btnTecl.className = "tecl";
